@@ -1,0 +1,17 @@
+[package]
+name = "module1"
+edition.workspace = true
+version.workspace = true
+
+[lib]
+path = "mod.rs"
+
+[[bin]]
+name = "module1"
+path = "main.rs"
+
+[dependencies]
+ark-bls12-381 = { workspace = true }
+ark-ff = { workspace = true }
+ark-poly = { workspace = true }
+sha2 = { workspace = true }
