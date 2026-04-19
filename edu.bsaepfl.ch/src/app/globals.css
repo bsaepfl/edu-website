@@ -1,0 +1,278 @@
+@import "tailwindcss";
+
+/* ── BSA Brand Design Tokens ─────────────────────────────────────────────── */
+:root {
+  /* Core palette — dark-first, matching bsaepfl.ch */
+  --color-primary: #0a0a0a;
+  --color-secondary: #1a1a1a;
+  --color-accent: #6366f1;
+  --color-accent-hover: #7c3aed;
+  --color-text: #ffffff;
+  --color-text-muted: #a1a1aa;
+  --color-border: #27272a;
+  --color-card: #18181b;
+  --color-card-hover: #27272a;
+  --color-surface: #111113;
+
+  /* Semantic */
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+
+  /* Gradient */
+  --gradient-primary: linear-gradient(135deg, #6366f1 0%, #7c3aed 100%);
+  --gradient-hero: linear-gradient(160deg, #0a0a0a 0%, #18181b 50%, #1e1b4b 100%);
+
+  --radius: 0.75rem;
+}
+
+@theme inline {
+  --color-background: var(--color-primary);
+  --color-foreground: var(--color-text);
+  --font-sans: var(--font-roboto);
+}
+
+body {
+  background: var(--color-primary);
+  color: var(--color-text);
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+/* ── Utility classes ─────────────────────────────────────────────────────── */
+.gradient-text {
+  background: var(--gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.card-hover {
+  transition: all 0.2s ease;
+}
+.card-hover:hover {
+  background: var(--color-card-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(99, 102, 241, 0.08);
+}
+
+.progress-bar {
+  background: var(--color-border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.progress-bar-fill {
+  background: var(--gradient-primary);
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.5s ease;
+}
+
+/* ── Prose-like styling for lesson content ────────────────────────────── */
+.prose-custom h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-top: 2.5rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+.prose-custom h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-top: 2rem;
+  margin-bottom: 0.5rem;
+}
+.prose-custom h4 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+.prose-custom p {
+  color: var(--color-text-muted);
+  line-height: 1.75;
+  margin-bottom: 1rem;
+}
+.prose-custom strong {
+  color: var(--color-text);
+  font-weight: 600;
+}
+.prose-custom ul,
+.prose-custom ol {
+  color: var(--color-text-muted);
+  padding-left: 1.25rem;
+  margin-bottom: 1rem;
+  line-height: 1.75;
+}
+.prose-custom ul {
+  list-style: disc;
+}
+.prose-custom ol {
+  list-style: decimal;
+}
+.prose-custom li {
+  margin-bottom: 0.25rem;
+}
+.prose-custom blockquote {
+  border-left: 3px solid var(--color-accent);
+  padding: 0.75rem 1rem;
+  margin: 1.25rem 0;
+  background: var(--color-card);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.prose-custom blockquote p {
+  color: var(--color-text);
+  margin-bottom: 0;
+}
+.prose-custom code {
+  font-family: monospace;
+  font-size: 0.85em;
+  background: var(--color-card);
+  padding: 0.15em 0.4em;
+  border-radius: 4px;
+  color: var(--color-accent);
+}
+.prose-custom table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.25rem 0;
+  font-size: 0.9rem;
+}
+.prose-custom th,
+.prose-custom td {
+  border: 1px solid var(--color-border);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+.prose-custom th {
+  background: var(--color-card);
+  font-weight: 600;
+}
+.prose-custom td {
+  color: var(--color-text-muted);
+}
+.prose-custom hr {
+  border: none;
+  border-top: 1px solid var(--color-border);
+  margin: 2rem 0;
+}
+.prose-custom a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.prose-custom a:hover {
+  color: var(--color-accent-hover);
+}
+.prose-custom img {
+  border-radius: var(--radius);
+  margin: 1.5rem 0;
+  max-width: 100%;
+}
+
+/* ── Escape hatch: children opt out of .prose-custom styling ───────────── */
+.prose-custom .not-prose,
+.prose-custom .not-prose p,
+.prose-custom .not-prose h2,
+.prose-custom .not-prose h3,
+.prose-custom .not-prose h4,
+.prose-custom .not-prose ul,
+.prose-custom .not-prose ol,
+.prose-custom .not-prose li,
+.prose-custom .not-prose blockquote,
+.prose-custom .not-prose code,
+.prose-custom .not-prose table,
+.prose-custom .not-prose th,
+.prose-custom .not-prose td {
+  all: revert;
+}
+.prose-custom .not-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0;
+  font-size: inherit;
+}
+.prose-custom .not-prose th,
+.prose-custom .not-prose td {
+  border: none;
+  padding: 0;
+  text-align: left;
+  background: transparent;
+  color: inherit;
+  font-weight: inherit;
+}
+
+/* ── Code cell syntax highlighting (Rust, VS Code Dark+ inspired) ─────── */
+.code-cell-editor {
+  color: #d4d4d4;
+  background: transparent;
+}
+.code-cell-editor .code-cell-textarea:focus {
+  outline: none;
+}
+.code-cell-editor .code-cell-textarea,
+.code-cell-editor .code-cell-pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+}
+
+.code-cell-editor .token.comment,
+.code-cell-editor .token.prolog,
+.code-cell-editor .token.doctype,
+.code-cell-editor .token.cdata {
+  color: #6a9955;
+  font-style: italic;
+}
+.code-cell-editor .token.punctuation {
+  color: #d4d4d4;
+}
+.code-cell-editor .token.namespace {
+  opacity: 0.8;
+}
+.code-cell-editor .token.property,
+.code-cell-editor .token.tag,
+.code-cell-editor .token.constant,
+.code-cell-editor .token.symbol,
+.code-cell-editor .token.deleted {
+  color: #9cdcfe;
+}
+.code-cell-editor .token.boolean,
+.code-cell-editor .token.number {
+  color: #b5cea8;
+}
+.code-cell-editor .token.selector,
+.code-cell-editor .token.attr-name,
+.code-cell-editor .token.string,
+.code-cell-editor .token.char,
+.code-cell-editor .token.builtin,
+.code-cell-editor .token.inserted {
+  color: #ce9178;
+}
+.code-cell-editor .token.operator,
+.code-cell-editor .token.entity,
+.code-cell-editor .token.url,
+.code-cell-editor .token.variable {
+  color: #d4d4d4;
+}
+.code-cell-editor .token.atrule,
+.code-cell-editor .token.attr-value,
+.code-cell-editor .token.keyword {
+  color: #569cd6;
+}
+.code-cell-editor .token.function,
+.code-cell-editor .token.class-name {
+  color: #dcdcaa;
+}
+.code-cell-editor .token.macro,
+.code-cell-editor .token.macro-rules {
+  color: #c586c0;
+}
+.code-cell-editor .token.regex,
+.code-cell-editor .token.important {
+  color: #d16969;
+}
+.code-cell-editor .token.lifetime-annotation {
+  color: #4ec9b0;
+}
+.code-cell-editor .token.type-hint,
+.code-cell-editor .token.class-name {
+  color: #4ec9b0;
+}
