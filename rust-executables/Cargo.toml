@@ -1,5 +1,5 @@
 [workspace]
-members = ["module1", "module2"]
+members = ["module1", "module2", "module3"]
 resolver = "2"
 
 [workspace.package]
