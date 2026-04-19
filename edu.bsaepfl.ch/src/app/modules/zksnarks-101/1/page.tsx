@@ -10,6 +10,8 @@ export default function Module1() {
       lessonIndex={1}
       totalLessons={3}
       duration="4 hours"
+      prevHref="/modules/zksnarks-101/setup"
+      prevLabel="Setup: Rust & exercises repo"
       nextHref="/modules/zksnarks-101/2"
       nextLabel="Module 2: From Computation to Polynomials"
     >

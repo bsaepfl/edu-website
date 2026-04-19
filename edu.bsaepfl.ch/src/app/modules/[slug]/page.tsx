@@ -12,6 +12,7 @@ import {
   Signal,
   SignalLow,
   SignalMedium,
+  Terminal,
 } from "lucide-react";
 
 const difficultyConfig = {
@@ -127,6 +128,30 @@ export default async function ModulePage({
               ))}
             </ul>
           </div>
+        )}
+
+        {slug === "zksnarks-101" && (
+          <Link
+            href="/modules/zksnarks-101/setup"
+            className="flex items-start gap-4 rounded-xl border border-[var(--color-accent)]/30 bg-[var(--color-accent)]/5 p-5 mb-8 card-hover"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[var(--color-accent)]/15 text-[var(--color-accent)]">
+              <Terminal className="h-5 w-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-base font-semibold text-[var(--color-text)] mb-1">
+                Hands-on: Rust toolchain &amp; exercise repo
+              </h2>
+              <p className="text-sm text-[var(--color-text-muted)] leading-relaxed mb-2">
+                Install rustup and Cargo, clone the companion labs repository,
+                and run your first <code className="text-[var(--color-accent)]">cargo build</code>. Do this once before Module 1 if you want to code along.
+              </p>
+              <span className="inline-flex items-center gap-1 text-sm font-medium text-[var(--color-accent)]">
+                Open setup guide
+                <ArrowRight className="h-4 w-4" />
+              </span>
+            </div>
+          </Link>
         )}
 
         {/* Lesson list */}

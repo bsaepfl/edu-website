@@ -9,6 +9,7 @@ interface LessonLayoutProps {
   duration: string;
   children: React.ReactNode;
   prevHref?: string;
+  prevLabel?: string;
   nextHref?: string;
   nextLabel?: string;
 }
@@ -21,6 +22,7 @@ export function LessonLayout({
   duration,
   children,
   prevHref,
+  prevLabel,
   nextHref,
   nextLabel,
 }: LessonLayoutProps) {
@@ -78,7 +80,7 @@ export function LessonLayout({
               className="flex items-center gap-2 text-sm text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
             >
               <ArrowLeft className="h-4 w-4" />
-              Previous module
+              {prevLabel ?? "Previous module"}
             </Link>
           ) : (
             <div />
