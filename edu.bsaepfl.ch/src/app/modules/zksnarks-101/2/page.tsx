@@ -2,6 +2,7 @@ import { LessonLayout } from "@/components/lesson-layout";
 import { Latex, BlockMath } from "@/components/latex";
 import { CodeCell } from "@/components/code-cell";
 import { CircuitBuilder } from "@/components/circuit-builder";
+import { LessonFigure } from "@/components/lesson-figure";
 
 export default function Module2() {
   return (
@@ -12,8 +13,8 @@ export default function Module2() {
       totalLessons={3}
       duration="4 hours"
       prevHref="/modules/zksnarks-101/1"
-      nextHref="/modules/zksnarks-101/3"
-      nextLabel="Module 3: From SARK to zk-SNARK"
+      nextHref="/modules/zksnarks-101"
+      nextLabel="Back to zkSNARKs 101 overview"
     >
       <p>
         In Module 1, we assembled our mathematical toolkit. Now it&apos;s time
@@ -70,6 +71,13 @@ export default function Module2() {
         single formula. But a proof system executes it{" "}
         <strong>one operation at a time</strong>:
       </p>
+
+      <LessonFigure
+        src="/zksnarks/circuit.svg"
+        alt="Arithmetic circuit with gates and wires for a small computation"
+        caption="A computation as a circuit: wires hold values; gates are additions or multiplications."
+        className="my-6"
+      />
 
       <table>
         <thead>
@@ -693,48 +701,6 @@ println!("Bilinearity confirmed!");`}
 Bilinearity confirmed!`}
         label="Rust + arkworks — Pairing bilinearity check"
       />
-
-      <hr />
-
-      {/* ── Summary ──────────────────────────────────────────────────── */}
-      <h2>Putting It All Together</h2>
-
-      <table>
-        <thead>
-          <tr>
-            <th>Piece</th>
-            <th>What it does</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Encrypted arithmetic</td>
-            <td>Lets Philip operate on values without revealing them</td>
-          </tr>
-          <tr>
-            <td>Knowledge-of-exponent</td>
-            <td>Confirms Philip used the right sub-polynomials</td>
-          </tr>
-          <tr>
-            <td>Schwartz–Zippel</td>
-            <td>Checks polynomial equality at a single point</td>
-          </tr>
-          <tr>
-            <td>Pairing</td>
-            <td>
-              Checks <Latex>{"W = G \\cdot H"}</Latex> on encrypted values
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <p>
-        What we have built is a <strong>SARK</strong> — a Succinct ARgument of
-        Knowledge. In Module 3, we will make it{" "}
-        <strong>Non-interactive</strong> (trusted setup) and{" "}
-        <strong>Zero-Knowledge</strong> (randomization). The result will be the
-        full <strong>zk-SNARK</strong>.
-      </p>
     </LessonLayout>
   );
 }

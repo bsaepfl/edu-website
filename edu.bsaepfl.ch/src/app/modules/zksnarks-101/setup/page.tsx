@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, Clock, Terminal } from "lucide-react";
 import { ZKSNARKS_LABS_CLONE_URL } from "@/data/zksnarks-labs";
+import { LessonFigure } from "@/components/lesson-figure";
 
 export default function ZksnarksSetupPage() {
   return (
@@ -160,6 +161,18 @@ export default function ZksnarksSetupPage() {
               rustc needs it to link binaries.
             </li>
           </ul>
+
+          <h2>Reference: full pipeline (Excalidraw)</h2>
+          <p>
+            Wide canvas export of the end-to-end pipeline for reference while
+            you work through the lessons and labs.
+          </p>
+          <LessonFigure
+            src="/zksnarks/excalidraw-zksnarks-output.svg"
+            alt="Full Excalidraw zkSNARK pipeline: circuit, trusted setup, prover, verifier"
+            caption="Excalidraw export of the full zkSNARK pipeline."
+            className="my-6"
+          />
         </article>
 
         <div className="flex items-center justify-between mt-16 pt-8 border-t border-[var(--color-border)]">
