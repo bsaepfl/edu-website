@@ -3,4 +3,4 @@
  * Update this when the course repo is published.
  */
 export const ZKSNARKS_LABS_CLONE_URL =
-  "https://github.com/bsa-epfl/zksnarks-101-labs.git";
+  "https://github.com/bsaepfl/zksnarks-101-labs.git";

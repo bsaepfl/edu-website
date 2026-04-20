@@ -12,7 +12,7 @@ Blockchain Student Association at EPFL.
 │   └── content/             Raw course material (notebooks, PDFs, images)
 │       └── zksnarks-101/    zkSNARKs 101 source material
 ├── rust-code/               Submodule: companion Rust exercises
-│                            https://github.com/Antoinehrtr/zksnarks101-code
+│                            https://github.com/bsaepfl/zksnarks-101-labs
 └── venv/                    Local Python venv (gitignored, for notebooks)
 ```
 

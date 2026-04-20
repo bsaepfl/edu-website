@@ -33,11 +33,11 @@ export default function Module1() {
         <p>
           All Rust snippets in this module come from the companion repository{" "}
           <a
-            href="https://github.com/Antoinehrtr/zksnarks101-code.git"
+            href="https://github.com/bsaepfl/zksnarks-101-labs.git"
             target="_blank"
             rel="noopener noreferrer"
           >
-            github.com/Antoinehrtr/zksnarks101-code
+            github.com/bsaepfl/zksnarks-101-labs
           </a>
           . Clone it locally if you want to run, tweak, or extend the code
           yourself — every cell on this page is pre-executed with the output

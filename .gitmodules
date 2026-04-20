@@ -1,3 +1,3 @@
 [submodule "rust-code"]
 	path = rust-code
-	url = https://github.com/Antoinehrtr/zksnarks101-code.git
+	url = https://github.com/bsaepfl/zksnarks-101-labs.git
