@@ -1,0 +1,12 @@
+# macOS
+.DS_Store
+
+# Python venv
+venv/
+
+# Editor
+.idea/
+.vscode/
+
+# Claude Code session data
+.claude/
