@@ -29,6 +29,22 @@ export default function Module1() {
         are constructed.
       </p>
 
+      <blockquote>
+        <p>
+          All Rust snippets in this module come from the companion repository{" "}
+          <a
+            href="https://github.com/Antoinehrtr/zksnarks101-code.git"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            github.com/Antoinehrtr/zksnarks101-code
+          </a>
+          . Clone it locally if you want to run, tweak, or extend the code
+          yourself — every cell on this page is pre-executed with the output
+          shown directly below it.
+        </p>
+      </blockquote>
+
       <hr />
 
       {/* ── 1. Hash Functions ─────────────────────────────────────────── */}
@@ -75,16 +91,24 @@ export default function Module1() {
       <p>Here is an example of hashing a message using SHA-256:</p>
 
       <CodeCell
-        code={`use sha2::{Sha256, Digest};
+        code={`use sha2::{Digest, Sha256};
 
-let mut hasher = Sha256::new();
-let message = "This is a secret text";
-hasher.update(message);
-let result = hasher.finalize();
+pub fn sha256_demo() {
+    println!("--- SHA-256 Demo ---");
 
-println!("Message = {:?}", message);
-println!("SHA-256 = {:x}", result);`}
-        label="Rust"
+    let mut hasher: Sha256 = Sha256::new();
+    let message = "This is a secret text";
+    hasher.update(message);
+    let result = hasher.finalize();
+
+    println!("Message = {:?}", message);
+    println!("SHA-256 = {:x}", result);
+}`}
+        staticOutput={`--- SHA-256 Demo ---
+Message = "This is a secret text"
+SHA-256 = 7bc322b8563d2f8ff052d54e6cd61234124b089d322414aec22a14d30435166b`}
+        readOnly
+        label="module1 / sha256_demo"
       />
 
       <p>
@@ -335,6 +359,84 @@ println!("SHA-256 = {:x}", result);`}
         </li>
       </ol>
 
+      <p>
+        The following demo uses{" "}
+        <code>arkworks</code>&apos;s dense and sparse polynomial types to
+        evaluate, differentiate, and cross-check the polynomial{" "}
+        <Latex>{"f(x) = 4x^5 + 2x^2 + 3x + 1"}</Latex> at{" "}
+        <Latex>{"x = 3"}</Latex>:
+      </p>
+
+      <CodeCell
+        code={`use ark_bls12_381::Fq;
+use ark_ff::Field;
+use ark_poly::{
+    polynomial::univariate::{DensePolynomial, SparsePolynomial},
+    DenseUVPolynomial, Polynomial,
+};
+
+/// Returns the dense representation of f(x) = 4x^5 + 2x^2 + 3x + 1
+pub fn dense_polynomial() -> DensePolynomial<Fq> {
+    DensePolynomial::from_coefficients_vec(vec![
+        Fq::from(1u64), Fq::from(3u64), Fq::from(2u64),
+        Fq::from(0u64), Fq::from(0u64), Fq::from(4u64),
+    ])
+}
+
+/// Returns the sparse representation with only the non-zero terms
+pub fn sparse_polynomial() -> SparsePolynomial<Fq> {
+    SparsePolynomial::from_coefficients_slice(&[
+        (0, Fq::from(1u64)),
+        (1, Fq::from(3u64)),
+        (2, Fq::from(2u64)),
+        (5, Fq::from(4u64)),
+    ])
+}
+
+/// Evaluates any dense univariate polynomial at x
+pub fn evaluate_dense(poly: &DensePolynomial<Fq>, x: Fq) -> Fq {
+    poly.evaluate(&x)
+}
+
+/// Computes f'(x) explicitly for the dense polynomial
+pub fn differentiate_dense(poly: &DensePolynomial<Fq>) -> DensePolynomial<Fq> {
+    let coeffs = poly.coeffs();
+    if coeffs.len() <= 1 {
+        return DensePolynomial::from_coefficients_vec(vec![]);
+    }
+    let derived: Vec<Fq> = coeffs
+        .iter()
+        .enumerate()
+        .skip(1)
+        .map(|(i, coeff)| Fq::from(i as u64) * coeff)
+        .collect();
+    DensePolynomial::from_coefficients_vec(derived)
+}
+
+pub fn polynomial_demo() {
+    let dense = dense_polynomial();
+    let sparse = sparse_polynomial();
+    let x = Fq::from(3u64);
+
+    assert_eq!(evaluate_dense(&dense, x), sparse.evaluate(&x));
+    let expected = Fq::from(4u64) * x.pow([5])
+        + Fq::from(2u64) * x.pow([2])
+        + Fq::from(3u64) * x
+        + Fq::from(1u64);
+    assert_eq!(evaluate_dense(&dense, x), expected);
+
+    let derivative = differentiate_dense(&dense);
+    let expected_derivative =
+        Fq::from(20u64) * x.pow([4]) + Fq::from(4u64) * x + Fq::from(3u64);
+    assert_eq!(evaluate_dense(&derivative, x), expected_derivative);
+
+    println!("Polynomial evaluation and differentiation: all checks passed.");
+}`}
+        staticOutput={`Polynomial evaluation and differentiation: all checks passed.`}
+        readOnly
+        label="module1 / polynomial_demo"
+      />
+
       <h3>Secret Sharing (Shamir)</h3>
 
       <p>
@@ -360,6 +462,94 @@ println!("SHA-256 = {:x}", result);`}
         Lagrange interpolation can recover the original. This is how CDs and
         DVDs protect against scratches.
       </p>
+
+      <p>
+        The following demo Reed-Solomon-encodes the message{" "}
+        <Latex>{"m = [2, 1, 4]"}</Latex> (i.e.{" "}
+        <Latex>{"m(x) = 2 + x + 4x^2"}</Latex>) over 5 points, then recovers
+        the original polynomial from only the first 3 symbols using a generic
+        Lagrange interpolation routine:
+      </p>
+
+      <CodeCell
+        code={`use ark_bls12_381::Fr;
+use ark_ff::Zero;
+use ark_poly::{
+    polynomial::univariate::DensePolynomial, DenseUVPolynomial, Polynomial,
+};
+
+pub fn rs_encode(message: &[Fr], eval_points: &[Fr]) -> Vec<Fr> {
+    let poly = DensePolynomial::from_coefficients_slice(message);
+    eval_points.iter().map(|x| poly.evaluate(x)).collect()
+}
+
+/// Lagrange interpolation over Fr. Given points xs and values ys,
+/// returns the unique polynomial of degree < n passing through them.
+pub fn lagrange_interpolate(xs: &[Fr], ys: &[Fr]) -> DensePolynomial<Fr> {
+    let n = xs.len();
+    assert_eq!(n, ys.len());
+
+    let mut result = DensePolynomial::from_coefficients_vec(vec![Fr::zero()]);
+    for i in 0..n {
+        let mut basis = DensePolynomial::from_coefficients_vec(vec![Fr::from(1u64)]);
+        let mut denom = Fr::from(1u64);
+        for j in 0..n {
+            if j == i { continue; }
+            let factor = DensePolynomial::from_coefficients_vec(vec![-xs[j], Fr::from(1u64)]);
+            basis = &basis * &factor;
+            denom *= xs[i] - xs[j];
+        }
+        let scale = ys[i] * denom.inverse().expect("xs must be distinct");
+        let scaled = DensePolynomial::from_coefficients_vec(
+            basis.coeffs.iter().map(|c| *c * scale).collect(),
+        );
+        result = &result + &scaled;
+    }
+    result
+}
+
+pub fn rs_demo() {
+    // Message: m = [2, 1, 4] => m(x) = 2 + x + 4x^2
+    let message = vec![Fr::from(2u64), Fr::from(1u64), Fr::from(4u64)];
+    let all_points: Vec<Fr> = (0u64..5).map(Fr::from).collect();
+
+    // Encode: evaluate at alpha_0..alpha_4
+    let codeword = rs_encode(&message, &all_points);
+    println!("Codeword (5 evaluation points):");
+    for (i, sym) in codeword.iter().enumerate() {
+        println!("  m({}) = {:?}", i, sym);
+    }
+
+    // Simulate erasure: only keep first k=3 symbols (indices 0,1,2)
+    let recovery_xs: Vec<Fr> = all_points[..3].to_vec();
+    let recovery_ys: Vec<Fr> = codeword[..3].to_vec();
+
+    // Recover polynomial from 3 points
+    let recovered = lagrange_interpolate(&recovery_xs, &recovery_ys);
+
+    // Verify: recovered polynomial matches original message coefficients
+    let m0 = recovered.evaluate(&Fr::from(0u64));
+    let original_at_0 = Fr::from(2u64);
+    assert_eq!(m0, original_at_0);
+    println!(
+        "\\nRecovered m(0) = {:?} (expected 2). Matches: {}",
+        m0,
+        m0 == original_at_0
+    );
+    println!("RS recovery from k=3 out of n=5 symbols: success.");
+}`}
+        staticOutput={`Codeword (5 evaluation points):
+  m(0) = BigInt([2, 0, 0, 0])
+  m(1) = BigInt([7, 0, 0, 0])
+  m(2) = BigInt([20, 0, 0, 0])
+  m(3) = BigInt([41, 0, 0, 0])
+  m(4) = BigInt([70, 0, 0, 0])
+
+Recovered m(0) = BigInt([2, 0, 0, 0]) (expected 2). Matches: true
+RS recovery from k=3 out of n=5 symbols: success.`}
+        readOnly
+        label="module1 / rs_demo + lagrange_interpolate"
+      />
 
       <hr />
 
@@ -421,16 +611,29 @@ println!("SHA-256 = {:x}", result);`}
       </p>
 
       <CodeCell
-        code={`let m = 16u64;
-let a = 5u64;
-let c = 3u64;
-let mut x = 7u64;
+        code={`fn lcg() {
+    let m = 16u64;
+    let a = 5u64;
+    let c = 3u64;
+    let mut x = 7u64;
 
-for i in 0..10 {
-    x = (a * x + c) % m;
-    println!("X_{} = {}", i + 1, x);
+    for i in 0..10 {
+        x = (a * x + c) % m;
+        println!("X_{} = {}", i + 1, x);
+    }
 }`}
-        label="Rust"
+        staticOutput={`X_1 = 6
+X_2 = 1
+X_3 = 8
+X_4 = 11
+X_5 = 10
+X_6 = 5
+X_7 = 12
+X_8 = 15
+X_9 = 14
+X_10 = 9`}
+        readOnly
+        label="Rust — LCG exercise"
       />
 
       <hr />
@@ -529,22 +732,28 @@ for i in 0..10 {
       </p>
 
       <CodeCell
-        code={`let x: u64 = 2;
-let y: u64 = 4;
-let p: u64 = 17;
+        code={`fn ec_point_check() {
+    let x: u64 = 2;
+    let y: u64 = 4;
+    let p: u64 = 17;
 
-let lhs = (y * y) % p;
-let rhs = (x * x * x + 2 * x + 2) % p;
+    let lhs = (y * y) % p;
+    let rhs = (x * x * x + 2 * x + 2) % p;
 
-println!("LHS (y^2 mod p) = {}", lhs);
-println!("RHS (x^3 + 2x + 2 mod p) = {}", rhs);
+    println!("LHS (y^2 mod p)        = {}", lhs);
+    println!("RHS (x^3 + 2x + 2 mod p) = {}", rhs);
 
-if lhs == rhs {
-    println!("({}, {}) IS on the curve!", x, y);
-} else {
-    println!("({}, {}) is NOT on the curve.", x, y);
+    if lhs == rhs {
+        println!("({}, {}) IS on the curve!", x, y);
+    } else {
+        println!("({}, {}) is NOT on the curve.", x, y);
+    }
 }`}
-        label="Rust"
+        staticOutput={`LHS (y^2 mod p)        = 16
+RHS (x^3 + 2x + 2 mod p) = 14
+(2, 4) is NOT on the curve.`}
+        readOnly
+        label="Rust — EC point check"
       />
 
       <hr />

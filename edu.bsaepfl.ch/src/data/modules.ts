@@ -55,9 +55,9 @@ export const modules: CourseModule[] = [
       {
         title: "Module 3 — From SARK to zk-SNARK",
         description:
-          "Trusted setup & SRS, zero-knowledge via randomization, and the Groth16 optimized construction.",
+          "Trusted setup & SRS, zero-knowledge via randomization, the Groth16 pairing equation end-to-end in Rust, plus a bonus KZG polynomial commitment.",
         duration: "4 hours",
-        available: false,
+        available: true,
       },
     ],
   },
