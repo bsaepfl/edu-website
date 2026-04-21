@@ -18,7 +18,7 @@ export default function Module3() {
       <p>
         In Module 2 we saw that satisfying an R1CS reduces to a single
         polynomial identity{" "}
-        <Latex>{"L(x) \\cdot R(x) - O(x) = T(x) \\cdot H(x)"}</Latex>, and that
+        <Latex>{"L(x) \\cdot R(x) - O(x) = G(x) \\cdot H(x)"}</Latex>, and that
         pairings let us check such an identity on encrypted values.
       </p>
       <p>
@@ -27,6 +27,17 @@ export default function Module3() {
         really efficient. In this module we close all three gaps and build a
         full, working <strong>Groth16</strong> prover and verifier in Rust.
       </p>
+
+      <blockquote>
+        <p>
+          <strong>Mental model.</strong> Groth16 has three phases. First, setup
+          builds an encrypted lookup table for one fixed circuit. Then the
+          prover combines that table with a private witness to form a proof.
+          Finally, the verifier checks one pairing equation using only public
+          data. The rest of this module just makes those three sentences
+          precise.
+        </p>
+      </blockquote>
 
       <blockquote>
         <p>
@@ -49,10 +60,10 @@ export default function Module3() {
       </p>
       <ol>
         <li>
-          <strong>Trusted setup</strong> — sample secret field elements{" "}
-          <Latex>{"\\tau, \\alpha, \\beta, \\gamma, \\delta"}</Latex> once,
-          publish encrypted evaluations (the Structured Reference String),
-          then throw the secrets away.
+          <strong>Trusted setup</strong> — sample one secret evaluation point
+          and a few extra random setup scalars (called{" "}
+          <strong>blinders</strong>), publish encrypted evaluations (the
+          Structured Reference String), then throw the secrets away.
         </li>
         <li>
           <strong>Zero-knowledge blinding</strong> — randomize every proof with
@@ -80,6 +91,14 @@ export default function Module3() {
       <h2>1. Trusted Setup &amp; the Structured Reference String</h2>
 
       <p>
+        <strong>Goal of this section:</strong> turn the public QAP data of the
+        circuit into reusable encrypted material. After setup, the prover will
+        no longer manipulate plain values like <Latex>{"L_i(\\tau)"}</Latex> or{" "}
+        <Latex>{"R_i(\\tau)"}</Latex> directly; it will only combine their
+        encoded versions from the SRS.
+      </p>
+
+      <p>
         The verifier cannot see the secret witness, but she needs a way to
         evaluate the QAP polynomials at a secret point{" "}
         <Latex>\tau</Latex>. The trick: let a trusted setup party sample{" "}
@@ -90,26 +109,184 @@ export default function Module3() {
         elliptic curve, so no one can recover the underlying scalars.
       </p>
 
-      <h3>What the SRS contains</h3>
       <p>
-        For each wire polynomial{" "}
-        <Latex>{"L_i(x), R_i(x), O_i(x)"}</Latex>, the setup publishes{" "}
-        <Latex>{"[L_i(\\tau)]_1"}</Latex>,{" "}
-        <Latex>{"[R_i(\\tau)]_1"}</Latex>,{" "}
-        <Latex>{"[R_i(\\tau)]_2"}</Latex>. It also publishes the{" "}
-        <strong>linear-combination terms</strong>{" "}
-        <Latex>{"K_i(\\tau) = \\beta L_i(\\tau) + \\alpha R_i(\\tau) + O_i(\\tau)"}</Latex>{" "}
-        — public ones divided by <Latex>\gamma</Latex>, private ones divided
-        by <Latex>\delta</Latex> — plus a small{" "}
-        <strong>H-query</strong>{" "}
-        <Latex>{"\\{ \\tau^k \\cdot T(\\tau) / \\delta \\}"}</Latex>{" "}
-        used by the prover to encode the quotient polynomial{" "}
-        <Latex>H(x)</Latex> in the exponent.
+        This <Latex>{"\\tau"}</Latex> is the same kind of hidden evaluation
+        point that we called <Latex>{"s"}</Latex> in Module 2. We rename it here
+        only to avoid a clash with the later Groth16 blinding scalar{" "}
+        <Latex>{"s"}</Latex> used in the proof itself.
       </p>
 
-      <BlockMath>
-        {"\\text{SRS} = \\big\\{[\\alpha]_1, [\\beta]_{1,2}, [\\gamma]_2, [\\delta]_{1,2}, \\{[L_i(\\tau)]_1\\}, \\{[R_i(\\tau)]_{1,2}\\}, \\{[K_i(\\tau)/\\gamma]_1\\}, \\{[K_i(\\tau)/\\delta]_1\\}, \\{[\\tau^k T(\\tau)/\\delta]_1\\}\\big\\}"}
-      </BlockMath>
+      <p>
+        These setup secrets appear all at once, so it helps to separate their
+        roles before looking at the SRS itself. None of them belong to the
+        prover&apos;s witness or the verifier&apos;s public input: they exist only
+        during setup and are discarded afterwards.
+      </p>
+
+      <p>
+        A <strong>blinder</strong> is just an extra random secret scalar added
+        for cryptographic reasons, not because the original circuit needs it.
+        The computation <Latex>{"y = x^3 + x^2"}</Latex> does not involve{" "}
+        <Latex>{"\\alpha, \\beta, \\gamma, \\delta"}</Latex> at all. These
+        values are introduced by the setup to hide structure, separate public
+        from private terms, and prevent the prover from mixing pieces of the
+        proof in invalid ways.
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Secret</th>
+            <th>Role</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <Latex>{"\\tau"}</Latex>
+            </td>
+            <td>
+              The secret evaluation point for the QAP. This is the same hidden
+              point as Module 2&apos;s <Latex>{"s"}</Latex>; we write{" "}
+              <Latex>{"\\tau"}</Latex> here so it does not collide with the
+              later proof-randomness scalar <Latex>{"s"}</Latex>.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <Latex>{"\\alpha, \\beta"}</Latex>
+            </td>
+            <td>
+              Extra setup trapdoors that tie the prover&apos;s encrypted linear
+              combinations to the expected left/right QAP structure. They are part
+              of the knowledge-soundness machinery.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <Latex>{"\\gamma"}</Latex>
+            </td>
+            <td>
+              Separates the <strong>public-input</strong> contribution from the
+              rest. This is why verifier-side terms use{" "}
+              <Latex>{"K_i(\\tau)/\\gamma"}</Latex>.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <Latex>{"\\delta"}</Latex>
+            </td>
+            <td>
+              Blinds the prover-only terms, including the private witness part
+              and the quotient/H-query. This keeps the proof well-formed without
+              exposing the witness directly.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>What the SRS contains</h3>
+      <p>
+        The SRS is much easier to read as a few <strong>families of published
+        curve points</strong> rather than as one giant formula. For our QAP, the
+        setup publishes:
+      </p>
+
+      <p>
+        Before reading the table, here is the notation. Writing{" "}
+        <Latex>{"[u]_1"}</Latex> means “encode the scalar <Latex>u</Latex> as a
+        point in the first curve group <Latex>{"G_1"}</Latex>,” and{" "}
+        <Latex>{"[u]_2"}</Latex> means the same in{" "}
+        <Latex>{"G_2"}</Latex>. Concretely:
+      </p>
+
+      <BlockMath>{"[u]_1 = u \\cdot G_1, \\quad [u]_2 = u \\cdot G_2"}</BlockMath>
+
+      <p>
+        So <Latex>{"[L_i(\\tau)]_1"}</Latex> is <strong>not</strong> the plain
+        scalar <Latex>{"L_i(\\tau)"}</Latex>; it is that value hidden inside a
+        group element. The index <Latex>i</Latex> ranges over wires of the
+        circuit, and braces such as <Latex>{"\\{[L_i(\\tau)]_1\\}"}</Latex>{" "}
+        mean “the whole family of such encodings for every wire.”
+      </p>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Family</th>
+            <th>Published elements</th>
+            <th>Why they matter</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Setup constants</td>
+            <td>
+              <Latex>{"[\\alpha]_1, [\\beta]_{1,2}, [\\gamma]_2, [\\delta]_{1,2}"}</Latex>
+            </td>
+            <td>
+              These are the encrypted versions of the setup secrets themselves.
+            </td>
+          </tr>
+          <tr>
+            <td>Selector queries</td>
+            <td>
+              <Latex>{"\\{[L_i(\\tau)]_1\\}, \\{[R_i(\\tau)]_{1,2}\\}"}</Latex>
+            </td>
+            <td>
+              They let the prover and verifier assemble{" "}
+              <Latex>{"L(\\tau)"}</Latex> and <Latex>{"R(\\tau)"}</Latex> from
+              witness coefficients.
+            </td>
+          </tr>
+          <tr>
+            <td>Public-input queries</td>
+            <td>
+              <Latex>{"\\{[K_i(\\tau)/\\gamma]_1\\}"}</Latex>
+            </td>
+            <td>
+              These are the terms the verifier can safely use for the public
+              wires only.
+            </td>
+          </tr>
+          <tr>
+            <td>Private-witness queries</td>
+            <td>
+              <Latex>{"\\{[K_i(\\tau)/\\delta]_1\\}"}</Latex>
+            </td>
+            <td>
+              These are the corresponding prover-only terms for the private
+              witness wires.
+            </td>
+          </tr>
+          <tr>
+            <td>H-query</td>
+            <td>
+              <Latex>{"\\{[\\tau^k G(\\tau)/\\delta]_1\\}"}</Latex>
+            </td>
+            <td>
+              This lets the prover encode the quotient polynomial{" "}
+              <Latex>{"H(x)"}</Latex> in the exponent.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p>
+        The only new composite term here is{" "}
+        <Latex>{"K_i(\\tau) = \\beta L_i(\\tau) + \\alpha R_i(\\tau) + O_i(\\tau)"}</Latex>.
+        It packages together the three selector families into the combination
+        Groth16 needs later in the proof.
+      </p>
+
+      <blockquote>
+        <p>
+          <strong>Mental picture.</strong> The SRS is an encrypted lookup table
+          for this circuit. It lets the prover recover exactly the encoded
+          quantities needed at the hidden point <Latex>{"\\tau"}</Latex>,
+          without ever learning <Latex>{"\\tau"}</Latex> itself.
+        </p>
+      </blockquote>
 
       <p>
         The verification key is a small subset:{" "}
@@ -131,7 +308,7 @@ pub fn setup() -> (ProvingKey, VerificationKey) {
     let gamma = sample_nonzero(&mut rng);
     let delta = sample_nonzero(&mut rng);
 
-    let (l_i, r_i, o_i, target_poly) = selector_polys();
+    let (l_i, r_i, o_i, g_poly) = selector_polys();
     let tau_powers: Vec<Fr> = (0..=1usize)
         .scan(Fr::one(), |state, _| {
             let current = *state;
@@ -145,7 +322,7 @@ pub fn setup() -> (ProvingKey, VerificationKey) {
     let o_tau: Vec<Fr> = o_i.iter().map(|p| p.evaluate(&tau)).collect();
     let gamma_inv = gamma.inverse().unwrap();
     let delta_inv = delta.inverse().unwrap();
-    let t_tau = target_poly.evaluate(&tau);
+    let g_tau = g_poly.evaluate(&tau);
 
     // K_i(τ) = β L_i(τ) + α R_i(τ) + O_i(τ)
     let k_tau: Vec<Fr> = l_tau.iter().zip(r_tau.iter()).zip(o_tau.iter())
@@ -165,7 +342,7 @@ pub fn setup() -> (ProvingKey, VerificationKey) {
         k_private_over_delta: k_tau[2..].iter()
             .map(|v| G1::generator() * (*v * delta_inv)).collect(),
         h_query_g1: tau_powers.iter()
-            .map(|p| G1::generator() * (*p * t_tau * delta_inv)).collect(),
+            .map(|p| G1::generator() * (*p * g_tau * delta_inv)).collect(),
         k_public_over_gamma: k_tau[..2].iter()
             .map(|v| G1::generator() * (*v * gamma_inv)).collect(),
     };
@@ -220,6 +397,13 @@ Trusted setup complete for y = x^3 + x^2.
 
       {/* ── 2. Wire Layout & QAP recap ─────────────────────────────────── */}
       <h2>2. Wire Layout and the QAP Recap</h2>
+
+      <p>
+        Now that setup has published the encrypted queries, what does the
+        prover actually plug into them? Only two things matter: which wires are
+        public versus private, and the quotient polynomial{" "}
+        <Latex>{"H(x)"}</Latex> witnessing that the QAP identity really holds.
+      </p>
 
       <p>
         Groth16 separates <strong>public</strong> wires (the verifier sees
@@ -286,12 +470,12 @@ Trusted setup complete for y = x^3 + x^2.
         <Latex>{"x^2 \\cdot x = x^3"}</Latex>, and the consistency constraint{" "}
         <Latex>{"(x^3 + x^2 - y) \\cdot 1 = 0"}</Latex>. The target polynomial
         vanishing on all three gates is{" "}
-        <Latex>{"T(x) = (x-1)(x-2)(x-3)"}</Latex>.
+        <Latex>{"G(x) = (x-1)(x-2)(x-3)"}</Latex>.
       </p>
 
       <p>
         The QAP identity{" "}
-        <Latex>{"W(x) = L(x)R(x) - O(x) = T(x) \\cdot H(x)"}</Latex> must hold
+        <Latex>{"W(x) = L(x)R(x) - O(x) = G(x) \\cdot H(x)"}</Latex> must hold
         exactly. Here is how the prover computes <Latex>H(x)</Latex>:
       </p>
 
@@ -337,29 +521,29 @@ pub fn qap_demo() {
     let w_poly = &(&l_poly * &r_poly)
         + &DensePolynomial::from_coefficients_vec(o_poly.coeffs.iter().map(|c| -*c).collect());
 
-    // T(x) = (x-1)(x-2)(x-3)
-    let t1 = DensePolynomial::from_coefficients_vec(vec![-Fr::from(1u64), Fr::one()]);
-    let t2 = DensePolynomial::from_coefficients_vec(vec![-Fr::from(2u64), Fr::one()]);
-    let t3 = DensePolynomial::from_coefficients_vec(vec![-Fr::from(3u64), Fr::one()]);
-    let target_poly = &(&t1 * &t2) * &t3;
+    // G(x) = (x-1)(x-2)(x-3)
+    let g1 = DensePolynomial::from_coefficients_vec(vec![-Fr::from(1u64), Fr::one()]);
+    let g2 = DensePolynomial::from_coefficients_vec(vec![-Fr::from(2u64), Fr::one()]);
+    let g3 = DensePolynomial::from_coefficients_vec(vec![-Fr::from(3u64), Fr::one()]);
+    let g_poly = &(&g1 * &g2) * &g3;
 
-    // H(x) = W(x) / T(x); remainder must vanish for an honest witness.
+    // H(x) = W(x) / G(x); remainder must vanish for an honest witness.
     let (h_poly, remainder) = DenseOrSparsePolynomial::from(w_poly.clone())
-        .divide_with_q_and_r(&DenseOrSparsePolynomial::from(target_poly.clone()))
-        .expect("W(x) should be divisible by T(x)");
+        .divide_with_q_and_r(&DenseOrSparsePolynomial::from(g_poly.clone()))
+        .expect("W(x) should be divisible by G(x)");
     assert!(remainder.coeffs.iter().all(|c| c.is_zero()));
 
     println!("witness: x={}, x^2={}, x^3={}, y={}", 3, 9, 27, 36);
     println!("deg L = {}, deg R = {}, deg O = {}",
         l_poly.degree(), r_poly.degree(), o_poly.degree());
-    println!("deg W = {}, deg T = {}, deg H = {}",
-        w_poly.degree(), target_poly.degree(), h_poly.degree());
+    println!("deg W = {}, deg G = {}, deg H = {}",
+        w_poly.degree(), g_poly.degree(), h_poly.degree());
     println!("remainder is zero");
     println!("H(x) coefficients: {:?}", h_poly.coeffs);
 }`}
         staticOutput={`witness: x=3, x^2=9, x^3=27, y=36
 deg L = 2, deg R = 2, deg O = 2
-deg W = 4, deg T = 3, deg H = 1
+deg W = 4, deg G = 3, deg H = 1
 remainder is zero
 H(x) coefficients: [BigInt([18446744069414584315, 6034159408538082302, 3691218898639771653, 8353516859464449352]), BigInt([9223372034707292168, 12240451741123816959, 1845609449319885826, 4176758429732224676])]`}
         readOnly
@@ -371,7 +555,7 @@ H(x) coefficients: [BigInt([18446744069414584315, 6034159408538082302, 369121889
         shows each field element as a 4×64-bit Montgomery representation —
         that&apos;s just how <Latex>Fr</Latex> prints at the 256-bit level.
         What matters is that the division succeeded with zero remainder, so
-        the identity <Latex>{"W(x) = T(x) \\cdot H(x)"}</Latex> holds.
+        the identity <Latex>{"W(x) = G(x) \\cdot H(x)"}</Latex> holds.
       </p>
 
       <hr />
@@ -380,18 +564,64 @@ H(x) coefficients: [BigInt([18446744069414584315, 6034159408538082302, 369121889
       <h2>3. Proving: Unblinded Core + Fresh Blinding</h2>
 
       <p>
+        <strong>Goal of this section:</strong> build a proof from the witness
+        without revealing the witness. Groth16 does this in two layers: first
+        compute a deterministic core from the proving key and the witness, then
+        add fresh randomness so the final proof is unlinkable and
+        zero-knowledge.
+      </p>
+
+      <p>
         A Groth16 proof is just three group elements:
       </p>
       <BlockMath>
         {"\\pi = (A, B, C) \\in G_1 \\times G_2 \\times G_1"}
       </BlockMath>
 
+      <table>
+        <thead>
+          <tr>
+            <th>Element</th>
+            <th>Intuition</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <Latex>A</Latex>
+            </td>
+            <td>
+              Packages the prover&apos;s encrypted <strong>left-side</strong>{" "}
+              linear combination.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <Latex>B</Latex>
+            </td>
+            <td>
+              Packages the encrypted <strong>right-side</strong> linear
+              combination.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <Latex>C</Latex>
+            </td>
+            <td>
+              Packages the private-witness and quotient contribution, plus the
+              correction terms needed so blinding does not break verification.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
       <p>
         The prover first builds an <strong>unblinded</strong> core that
         captures the witness:
       </p>
       <BlockMath>
-        {"A_0 = [\\alpha + L(\\tau)]_1, \\quad B_0 = [\\beta + R(\\tau)]_2, \\quad C_0 = \\big[\\sum_{i \\in \\text{private}} c_i \\cdot K_i(\\tau)/\\delta + H(\\tau) \\cdot T(\\tau)/\\delta\\big]_1"}
+        {"A_0 = [\\alpha + L(\\tau)]_1, \\quad B_0 = [\\beta + R(\\tau)]_2, \\quad C_0 = \\big[\\sum_{i \\in \\text{private}} c_i \\cdot K_i(\\tau)/\\delta + H(\\tau) \\cdot G(\\tau)/\\delta\\big]_1"}
       </BlockMath>
 
       <p>
@@ -439,7 +669,7 @@ pub fn unblinded_proof(
     for (v, q) in witness.iter().zip(pk.r_tau_g1.iter()) { b0_g1 += *q * *v; }
     for (v, q) in witness.iter().zip(pk.r_tau_g2.iter()) { b0_g2 += *q * *v; }
 
-    // C0 collects the private K_i/δ terms plus H(τ)·T(τ)/δ encoded via h_query.
+    // C0 collects the private K_i/δ terms plus H(τ)·G(τ)/δ encoded via h_query.
     let mut c0 = G1::zero();
     for (v, q) in private_wires.iter().zip(pk.k_private_over_delta.iter()) { c0 += *q * *v; }
     for (c, q) in h_poly.coeffs.iter().zip(pk.h_query_g1.iter())            { c0 += *q * *c; }
@@ -489,6 +719,12 @@ fresh r,s randomize every proof instance for the same witness.`}
       <h2>4. Verification: One Pairing Equation</h2>
 
       <p>
+        <strong>Goal of this section:</strong> show that the verifier only has
+        to rebuild the <em>public</em> part of the computation. Everything else
+        is carried by the proof elements <Latex>{"A, B, C"}</Latex>.
+      </p>
+
+      <p>
         The verifier never sees the witness. She only receives{" "}
         <Latex>\pi = (A, B, C)</Latex> and the public output{" "}
         <Latex>y</Latex>, assembles the public-wire term{" "}
@@ -500,13 +736,51 @@ fresh r,s randomize every proof instance for the same witness.`}
         {"e(A, B) \\stackrel{?}{=} e([\\alpha]_1, [\\beta]_2) \\cdot e(vk_x, [\\gamma]_2) \\cdot e(C, [\\delta]_2)"}
       </BlockMath>
 
+      <table>
+        <thead>
+          <tr>
+            <th>Term</th>
+            <th>Meaning</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <Latex>{"e(A, B)"}</Latex>
+            </td>
+            <td>
+              The prover&apos;s encrypted version of the left-hand product. This is
+              where the hidden <Latex>{"L(\\tau)R(\\tau)"}</Latex> term shows up.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <Latex>{"e([\\alpha]_1, [\\beta]_2) \\cdot e(vk_x, [\\gamma]_2)"}</Latex>
+            </td>
+            <td>
+              The setup/public-input side that the verifier can reconstruct by
+              herself.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <Latex>{"e(C, [\\delta]_2)"}</Latex>
+            </td>
+            <td>
+              The private-witness and quotient contribution that completes the
+              hidden QAP identity.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
       <p>
         That one equation simultaneously enforces three properties:
       </p>
       <ul>
         <li>
           <strong>Correctness</strong> of the QAP identity{" "}
-          <Latex>{"L(\\tau)R(\\tau) - O(\\tau) = T(\\tau) H(\\tau)"}</Latex>.
+          <Latex>{"L(\\tau)R(\\tau) - O(\\tau) = G(\\tau) H(\\tau)"}</Latex>.
         </li>
         <li>
           <strong>Knowledge soundness</strong>: the prover had to use the

@@ -29,7 +29,16 @@ import {
   type CircuitNode,
   type GateKind,
 } from "@/components/circuit/qap";
-import { polyToLatex } from "@/components/circuit/polynomial";
+import {
+  polyAdd,
+  polyConst,
+  polyMul,
+  polyScale,
+  polySub,
+  polyToLatex,
+  polyX,
+  type Polynomial,
+} from "@/components/circuit/polynomial";
 
 /* ---------- initial graph: y = x^3 + x^2 ---------- */
 
@@ -85,6 +94,88 @@ function styleEdges(edges: Edge[]): Edge[] {
   }));
 }
 
+function isZeroPolynomial(poly: Polynomial): boolean {
+  return poly.every((c) => Math.abs(c) < 1e-12);
+}
+
+function buildCircuitFormulaLatex(
+  circuitNodes: CircuitNode[],
+  circuitEdges: CircuitEdge[],
+  outputNodeId: string | null,
+  outputLabel: string
+): string | null {
+  if (!outputNodeId) return null;
+
+  const byId = new Map(circuitNodes.map((n) => [n.id, n]));
+  const inputsOf = new Map<string, Map<"a" | "b" | "in", string>>();
+  for (const n of circuitNodes) inputsOf.set(n.id, new Map());
+  for (const e of circuitEdges) {
+    if (byId.has(e.source) && byId.has(e.target)) {
+      inputsOf.get(e.target)!.set(e.targetHandle, e.source);
+    }
+  }
+
+  const polyOf = (id: string, path = new Set<string>()): Polynomial | null => {
+    if (path.has(id)) return null;
+    const node = byId.get(id);
+    if (!node) return null;
+
+    const nextPath = new Set(path);
+    nextPath.add(id);
+    const input = (h: "a" | "b" | "in") => inputsOf.get(id)?.get(h) ?? null;
+
+    switch (node.kind) {
+      case "input":
+        return polyX();
+      case "const":
+        return polyConst(node.value ?? 0);
+      case "add": {
+        const a = input("a");
+        const b = input("b");
+        if (!a || !b) return null;
+        const left = polyOf(a, nextPath);
+        const right = polyOf(b, nextPath);
+        if (!left || !right) return null;
+        return polyAdd(left, right);
+      }
+      case "sub": {
+        const a = input("a");
+        const b = input("b");
+        if (!a || !b) return null;
+        const left = polyOf(a, nextPath);
+        const right = polyOf(b, nextPath);
+        if (!left || !right) return null;
+        return polySub(left, right);
+      }
+      case "neg": {
+        const src = input("in");
+        if (!src) return null;
+        const inner = polyOf(src, nextPath);
+        if (!inner) return null;
+        return polyScale(inner, -1);
+      }
+      case "mul": {
+        const a = input("a");
+        const b = input("b");
+        if (!a || !b) return null;
+        const left = polyOf(a, nextPath);
+        const right = polyOf(b, nextPath);
+        if (!left || !right) return null;
+        return polyMul(left, right);
+      }
+      case "output": {
+        const src = input("in");
+        if (!src) return null;
+        return polyOf(src, nextPath);
+      }
+    }
+  };
+
+  const rhs = polyOf(outputNodeId);
+  if (!rhs) return null;
+  return `${outputLabel} = ${polyToLatex(rhs, "x")}`;
+}
+
 /* ---------- main component ---------- */
 
 function CircuitBuilderInner() {
@@ -132,6 +223,20 @@ function CircuitBuilderInner() {
     () => buildQAP(qapInput.circuitNodes, qapInput.circuitEdges, x),
     [qapInput, x]
   );
+
+  const circuitFormulaLatex = useMemo(() => {
+    const outputNode =
+      nodes.find((n) => n.id === qap.outputNodeId) ??
+      nodes.find((n) => n.type === "output");
+    const outputLabel =
+      ((outputNode?.data as { label?: string } | undefined)?.label ?? "y");
+    return buildCircuitFormulaLatex(
+      qapInput.circuitNodes,
+      qapInput.circuitEdges,
+      outputNode?.id ?? qap.outputNodeId,
+      outputLabel
+    );
+  }, [nodes, qap.outputNodeId, qapInput]);
 
   const nodesForFlow = useMemo(() => {
     // Inject live data (x value, constant setters, gate results, output).
@@ -292,6 +397,7 @@ function CircuitBuilderInner() {
 
   const nMul = qap.mulGateWires.length;
   const hasPolys = nMul > 0 && qap.errors.length === 0;
+  const wIsZero = isZeroPolynomial(qap.W_poly);
 
   return (
     <div className="my-8 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] overflow-hidden not-prose">
@@ -361,7 +467,7 @@ function CircuitBuilderInner() {
             QAP polynomials
             <span className="font-mono normal-case text-[10px] ml-2 text-[var(--color-text-muted)]/70">
               {nMul > 0
-                ? `${nMul} mul gate${nMul === 1 ? "" : "s"} · T(τ) degree ${nMul}`
+                ? `${nMul} mul gate${nMul === 1 ? "" : "s"} · G(τ) degree ${nMul}`
                 : "no mul gates yet"}
             </span>
           </h4>
@@ -371,6 +477,25 @@ function CircuitBuilderInner() {
               .join(", ")})
           </span>
         </div>
+
+        <p className="mb-3 text-[11px] leading-relaxed text-[var(--color-text-muted)]">
+          Here <span className="font-mono text-[var(--color-text)]">τ</span> is
+          the QAP polynomial variable: plugging in{" "}
+          <span className="font-mono text-[var(--color-text)]">
+            τ = 1, 2, ...
+          </span>{" "}
+          picks out gate 1, gate 2, and so on. It is different from the circuit
+          input <span className="font-mono text-[var(--color-text)]">x</span>.
+        </p>
+
+        {circuitFormulaLatex && (
+          <div className="mb-3 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2">
+            <div className="text-[10px] uppercase tracking-wider text-[var(--color-text-muted)] mb-1">
+              Current circuit
+            </div>
+            <BlockMath>{circuitFormulaLatex}</BlockMath>
+          </div>
+        )}
 
         {qap.errors.length > 0 && (
           <ul className="mb-3 text-xs text-amber-400 list-disc list-inside">
@@ -385,11 +510,26 @@ function CircuitBuilderInner() {
             <PolyLine name="L" poly={qap.L_poly} />
             <PolyLine name="R" poly={qap.R_poly} />
             <PolyLine name="O" poly={qap.O_poly} />
+            <PolyLine name="G" poly={qap.T_poly} />
             <PolyLine name="W" poly={qap.W_poly} highlight />
             <div className="pt-1 text-[10px] text-[var(--color-text-muted)] font-mono">
-              W(τ) = L(τ)·R(τ) − O(τ) · vanishes on {"{"}
-              {Array.from({ length: nMul }, (_, i) => i + 1).join(", ")}
-              {"}"} ⇔ the witness satisfies every gate constraint.
+              {wIsZero ? (
+                <>
+                  For this particular circuit and witness,{" "}
+                  <span className="text-[var(--color-text)]">W(τ)</span>{" "}
+                  simplifies to the zero polynomial. In general it only needs to
+                  vanish on {"{"}
+                  {Array.from({ length: nMul }, (_, i) => i + 1).join(", ")}
+                  {"}"}, equivalently to be divisible by the target polynomial{" "}
+                  <span className="text-[var(--color-text)]">G(τ)</span>.
+                </>
+              ) : (
+                <>
+                  W(τ) = L(τ)·R(τ) − O(τ) · vanishes on {"{"}
+                  {Array.from({ length: nMul }, (_, i) => i + 1).join(", ")}
+                  {"}"} ⇔ the witness satisfies every gate constraint.
+                </>
+              )}
             </div>
             {qap.outputNodeId && qap.outputValue !== null && (
               <div className="pt-2 text-xs text-[var(--color-text-muted)] font-mono">

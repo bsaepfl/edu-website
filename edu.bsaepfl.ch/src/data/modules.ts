@@ -36,7 +36,7 @@ export const modules: CourseModule[] = [
       "Basic linear algebra",
       "Comfort with at least one programming language",
     ],
-    authors: ["Antoine Heurtier", "BSA Research Division"],
+    authors: ["Antoine Heurtier", "Paul Quesnot", "Alex Havlin", "Antoine Lepin", "Charles Dupouy"],
     lessons: [
       {
         title: "Module 1 — Foundations",

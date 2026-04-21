@@ -158,15 +158,11 @@ export default function Module2() {
         </p>
       </blockquote>
 
-      <h3>Try it yourself — build your own circuit</h3>
       <p>
-        Pick an input <Latex>{"x"}</Latex>, then add multiplication or addition
-        gates to build any computation you like. Each gate writes its result
-        onto a new wire <Latex>{"C_i"}</Latex>. The <strong>witness</strong>{" "}
-        table below updates in real time.
+        The Rust snippet below makes that circuit explicit. It hardcodes the
+        gates for <Latex>{"y = x^3 + x^2"}</Latex>, evaluates them one by one,
+        and records every intermediate wire value in the witness.
       </p>
-
-      <CircuitBuilder />
 
       <CodeCell
         code={`#[derive(Debug, Clone, Copy)]
@@ -266,6 +262,22 @@ Correct! 3^3 + 3^2 = 36`}
       <BlockMath>{"C_2 \\cdot C_1 - C_3 = 0 \\quad \\text{(Gate 2)}"}</BlockMath>
       <BlockMath>{"C_1 \\cdot C_1 - C_4 = 0 \\quad \\text{(Gate 3)}"}</BlockMath>
 
+      <p>
+        The addition gate has not disappeared. It is a purely{" "}
+        <strong>linear</strong> relation, so we can write it as:
+      </p>
+
+      <BlockMath>
+        {"(C_3 + C_4) \\cdot 1 - C_5 = 0 \\quad \\text{(Gate 4)}"}
+      </BlockMath>
+
+      <p>
+        In the compact matrix view below, we keep the three multiplicative rows
+        explicit and then check this final linear relation separately. That is
+        also the reason additions will look cheaper later on: they do not
+        contribute a new multiplication constraint.
+      </p>
+
       <h3>Matrix Representation</h3>
 
       <p>
@@ -277,7 +289,35 @@ Correct! 3^3 + 3^2 = 36`}
       </BlockMath>
 
       <p>
-        Each constraint becomes a row in three matrices{" "}
+        The leading <Latex>1</Latex> is there so constraints can include <strong>constant terms</strong>. Without it, rows could only describe
+        linear combinations of witness wires. With it, a row can also encode
+        expressions like <Latex>{"C_3 + C_4 - C_5"}</Latex> or, more generally,
+        things such as <Latex>{"x + 5"}</Latex> by putting the constant in the
+        first column. Even in our example, the linear relation{" "}
+        <Latex>{"(C_3 + C_4) \\cdot 1 - C_5 = 0"}</Latex> uses this idea.
+      </p>
+
+      <p>
+        With columns ordered as{" "}
+        <Latex>{"(1,\\; C_1,\\; C_2,\\; C_3,\\; C_4,\\; C_5)"}</Latex>, the
+        three multiplicative gates give the concrete matrices:
+      </p>
+
+      <BlockMath>
+        {
+          "\\mathbf{L} = \\begin{bmatrix} 0 & 1 & 0 & 0 & 0 & 0 \\\\ 0 & 0 & 1 & 0 & 0 & 0 \\\\ 0 & 1 & 0 & 0 & 0 & 0 \\end{bmatrix}, \\quad \\mathbf{R} = \\begin{bmatrix} 0 & 1 & 0 & 0 & 0 & 0 \\\\ 0 & 1 & 0 & 0 & 0 & 0 \\\\ 0 & 1 & 0 & 0 & 0 & 0 \\end{bmatrix}, \\quad \\mathbf{O} = \\begin{bmatrix} 0 & 0 & 1 & 0 & 0 & 0 \\\\ 0 & 0 & 0 & 1 & 0 & 0 \\\\ 0 & 0 & 0 & 0 & 1 & 0 \\end{bmatrix}"
+        }
+      </BlockMath>
+
+      <p>
+        Each <strong>row</strong> corresponds to one multiplication gate, and
+        each <strong>column</strong> corresponds to one witness entry. The
+        addition gate still sits outside these three rows as the separate
+        linear check <Latex>{"C_3 + C_4 = C_5"}</Latex>.
+      </p>
+
+      <p>
+        Each multiplicative constraint becomes a row in{" "}
         <Latex>{"\\mathbf{L}, \\mathbf{R}, \\mathbf{O}"}</Latex>. The R1CS is{" "}
         <strong>satisfied</strong> when, element-wise:
       </p>
@@ -303,7 +343,9 @@ pub fn r1cs_demo() {
     // c = [1, C1, C2, C3, C4, C5]
     let c = vec![1i64, x, c2, c3, c4, c5];
 
-    // L, R, O matrices (each row is one multiplication gate)
+    // L, R, O matrices for the multiplicative constraints.
+    // The addition gate is the separate linear relation:
+    // (C3 + C4) * 1 = C5
     // Columns: [ 1,  C1, C2, C3, C4, C5 ]
     let l = vec![
         vec![0, 1, 0, 0, 0, 0], // Gate 1: left = C1
@@ -343,8 +385,17 @@ pub fn r1cs_demo() {
         }
     }
 
+    let add_satisfied = c3 + c4 == c5;
+    println!(
+        "Gate 4: ({}) + ({}) = {} → {}",
+        c3,
+        c4,
+        c5,
+        if add_satisfied { "satisfied" } else { "FAILED" }
+    );
+
     println!();
-    if all_satisfied {
+    if all_satisfied && add_satisfied {
         println!("All constraints satisfied! The witness is valid.");
     } else {
         println!("Some constraints failed — the witness is invalid.");
@@ -355,6 +406,7 @@ pub fn r1cs_demo() {
 Gate 1: (3) * (3) = 9 → satisfied
 Gate 2: (9) * (3) = 27 → satisfied
 Gate 3: (3) * (3) = 9 → satisfied
+Gate 4: (27) + (9) = 36 → satisfied
 
 All constraints satisfied! The witness is valid.`}
         readOnly
@@ -459,6 +511,19 @@ Agreed at 0/20 random points
       {/* ── 4. QAP ───────────────────────────────────────────────────── */}
       <h2>4. Quadratic Arithmetic Programs (QAP)</h2>
 
+      <p>
+        A <strong>Quadratic Arithmetic Program</strong> is the polynomial form
+        of our R1CS. Instead of checking each gate one by one, we encode the
+        whole system into a few polynomials and reduce correctness to a single{" "}
+        <strong>divisibility check</strong>.
+      </p>
+
+      <p>
+        This is the key compression step: many local circuit constraints become
+        one global algebraic statement that we can later test at a secret
+        random point.
+      </p>
+
       <p>The plan is:</p>
       <ol>
         <li>
@@ -485,11 +550,60 @@ Agreed at 0/20 random points
 
       <BlockMath>{"G(x) = (x-1)(x-2)(x-3)"}</BlockMath>
 
+      <p>
+        Here the <Latex>x</Latex> in <Latex>{"G(x)"}</Latex> is a{" "}
+        <strong>formal polynomial variable</strong>, not the circuit input{" "}
+        <Latex>x</Latex> from <Latex>{"y = x^3 + x^2"}</Latex>. We use the
+        points <Latex>{"x = 1, 2, 3"}</Latex> to label the three multiplication
+        gates, so evaluating a polynomial at one of these values means
+        “look at that gate”.
+      </p>
+
       <h3>Step 2 — Sub-Polynomials</h3>
 
       <p>
         For each wire <Latex>{"C_i"}</Latex>, define sub-polynomials by their
         values at each gate index:
+      </p>
+
+      <p>
+        The index <Latex>i</Latex> tells us <strong>which witness wire</strong>{" "}
+        we are talking about. The argument <Latex>x</Latex> tells us{" "}
+        <strong>which gate position</strong> we are querying. Concretely:
+      </p>
+
+      <p>
+        <Latex>{"L_i(k)"}</Latex> is the coefficient of wire{" "}
+        <Latex>{"C_i"}</Latex> on the <strong>left input</strong> of gate{" "}
+        <Latex>k</Latex>, <Latex>{"R_i(k)"}</Latex> is its coefficient on the{" "}
+        <strong>right input</strong>, and <Latex>{"O_i(k)"}</Latex> is its
+        coefficient on the <strong>output</strong>.
+      </p>
+
+      <p>
+        For example, <Latex>{"L_1"}</Latex> has values{" "}
+        <Latex>{"(1, 0, 1)"}</Latex> because wire <Latex>{"C_1"}</Latex>{" "}
+        appears on the left side of gates 1 and 3, but not gate 2. Likewise,
+        <Latex>{"O_3"}</Latex> has values <Latex>{"(0, 1, 0)"}</Latex> because
+        wire <Latex>{"C_3"}</Latex> is the output of gate 2 only.
+      </p>
+
+      <p>
+        This is exactly the link with the R1CS matrices: each sub-polynomial is
+        obtained from <strong>one column</strong> of{" "}
+        <Latex>{"\\mathbf{L}, \\mathbf{R}, \\mathbf{O}"}</Latex>. For instance,
+        the <Latex>{"C_1"}</Latex> column of <Latex>{"\\mathbf{L}"}</Latex> is{" "}
+        <Latex>{"(1, 0, 1)"}</Latex>, so interpolating those three gate values
+        gives <Latex>{"L_1(x)"}</Latex>. The <Latex>{"C_3"}</Latex> column of{" "}
+        <Latex>{"\\mathbf{O}"}</Latex> is <Latex>{"(0, 1, 0)"}</Latex>, so it
+        becomes <Latex>{"O_3(x)"}</Latex>.
+      </p>
+
+      <p>
+        So the QAP is not inventing new information: it is just turning each
+        relevant <strong>matrix column</strong> into a polynomial that can be
+        evaluated at gate positions. Columns that are all zero correspond to the
+        zero polynomial and are usually omitted from the notation.
       </p>
 
       <table>
@@ -560,13 +674,61 @@ Agreed at 0/20 random points
       </BlockMath>
 
       <p>
+        These are the <strong>combined</strong> polynomials for one specific
+        witness. When we plug in a gate index <Latex>k</Latex>, they recover
+        the three linear forms of that gate:
+      </p>
+
+      <BlockMath>
+        {"L(k) = \\sum_i C_i L_i(k), \\quad R(k) = \\sum_i C_i R_i(k), \\quad O(k) = \\sum_i C_i O_i(k)"}
+      </BlockMath>
+
+      <p>
         If all constraints are satisfied, then{" "}
         <Latex>{"W(k) = L(k) \\cdot R(k) - O(k) = 0"}</Latex> for every
         gate <Latex>k</Latex>, so <Latex>{"G(x)"}</Latex> divides{" "}
         <Latex>{"W(x)"}</Latex>:
       </p>
 
+      <p>
+        Why does vanishing at the same points imply divisibility? By the{" "}
+        <strong>factor theorem</strong>, if <Latex>{"W(1) = 0"}</Latex> then{" "}
+        <Latex>{"(x-1)"}</Latex> is a factor of <Latex>{"W(x)"}</Latex>. The
+        same holds for <Latex>{"x = 2"}</Latex> and <Latex>{"x = 3"}</Latex>.
+        Since these are distinct roots, all three linear factors multiply
+        together, so:
+      </p>
+
+      <BlockMath>
+        {"W(1)=W(2)=W(3)=0 \\;\\Longrightarrow\\; (x-1)(x-2)(x-3) \\mid W(x)"}
+      </BlockMath>
+
+      <p>
+        That is exactly why the target polynomial{" "}
+        <Latex>{"G(x) = (x-1)(x-2)(x-3)"}</Latex> is chosen this way: it
+        collects the gate roots into a single polynomial. If{" "}
+        <Latex>{"G(x)"}</Latex> divides <Latex>{"W(x)"}</Latex>, then{" "}
+        <Latex>{"W(x)"}</Latex> automatically vanishes at every gate position.
+      </p>
+
       <BlockMath>{"W(x) = G(x) \\cdot H(x)"}</BlockMath>
+
+      <p>
+        Now we can separate what is <strong>public</strong> from what is{" "}
+        <strong>private</strong>. The circuit structure, the gate indices, the
+        target polynomial <Latex>{"G(x)"}</Latex>, and the sub-polynomials{" "}
+        <Latex>{"L_i(x), R_i(x), O_i(x)"}</Latex> are fixed entirely by the
+        circuit, so they are public and known by everyone.
+      </p>
+
+      <p>
+        By contrast, the combined polynomials{" "}
+        <Latex>{"L(x), R(x), O(x), W(x), H(x)"}</Latex> depend on the actual
+        witness values used by the prover. In our example, the circuit and the
+        public input/output <Latex>{"x"}</Latex> and <Latex>{"y"}</Latex> are
+        known, while intermediate values like <Latex>{"C_2, C_3, C_4"}</Latex>{" "}
+        remain private.
+      </p>
 
       <blockquote>
         <p>
@@ -721,10 +883,36 @@ H(x) degree = 0
         <strong>number of multiplication gates</strong>, not total operations.
       </p>
 
+      <h3>Try it yourself — build your own circuit</h3>
+      <p>
+        Now that the QAP construction is on the table, you can play with the
+        circuit directly. Pick an input <Latex>{"x"}</Latex>, add gates, and
+        watch the <strong>witness</strong> and the resulting{" "}
+        <Latex>{"L(\\tau), R(\\tau), O(\\tau), W(\\tau)"}</Latex> polynomials
+        update in real time.
+      </p>
+
+      <CircuitBuilder />
+
       <hr />
 
       {/* ── 5. Encrypted Arithmetic ──────────────────────────────────── */}
       <h2>5. Knowledge of Exponent &amp; Encrypted Arithmetic</h2>
+
+      <p>
+        Up to now, our QAP check has been completely <strong>in the clear</strong>.
+        Philip and Veronica can both talk about{" "}
+        <Latex>{"L(s), R(s), O(s), H(s)"}</Latex> as ordinary field elements.
+        But a real proof system cannot simply reveal all of these values,
+        because they are built from the prover&apos;s private witness.
+      </p>
+
+      <p>
+        The next step is therefore cryptographic: keep the same algebraic check,
+        but hide the values inside group elements so Veronica can verify
+        correctness <strong>without learning the witness</strong>. This is where
+        knowledge of exponent and pairings enter the picture.
+      </p>
 
       <p>
         We have the divisibility check{" "}
@@ -780,20 +968,41 @@ H(x) degree = 0
       <h3>The Knowledge-of-Exponent Assumption</h3>
 
       <p>
-        Veronica picks a secret <Latex>{"\\alpha"}</Latex> and sends both{" "}
-        <Latex>{"g^{L_i(s)}"}</Latex> and{" "}
-        <Latex>{"g^{\\alpha L_i(s)}"}</Latex>. Philip computes the pair{" "}
-        <Latex>{"(g^{L(s)}, g^{\\alpha L(s)})"}</Latex>. Since he doesn&apos;t
-        know <Latex>{"\\alpha"}</Latex>, the only way to produce a valid pair
-        is to genuinely use Veronica&apos;s terms.
+        Here <strong>Veronica is the verifier</strong> and{" "}
+        <strong>Philip is the prover</strong>. Veronica samples a secret{" "}
+        <Latex>{"\\alpha"}</Latex> that only she knows. For each public circuit
+        term, she gives Philip two encrypted versions: the plain one{" "}
+        <Latex>{"g^{L_i(s)}"}</Latex> and the{" "}
+        <Latex>{"\\alpha"}</Latex>-tagged one{" "}
+        <Latex>{"g^{\\alpha L_i(s)}"}</Latex>.
+      </p>
+
+      <p>
+        Philip then combines these public encodings using his private witness
+        coefficients, producing both <Latex>{"g^{L(s)}"}</Latex> and{" "}
+        <Latex>{"g^{\\alpha L(s)}"}</Latex>. The key point is that Philip never
+        learns <Latex>{"\\alpha"}</Latex> itself: he only sees encodings that
+        already contain it in the exponent.
+      </p>
+
+      <p>
+        The knowledge-of-exponent assumption says, informally, that if the
+        prover can output a pair with the correct hidden{" "}
+        <Latex>{"\\alpha"}</Latex>-relation, then he must have actually built it
+        from Veronica&apos;s provided pieces rather than forged it from scratch.
+        In other words, Philip cannot fake the{" "}
+        <Latex>{"g^{\\alpha L(s)}"}</Latex> part unless he uses the same witness
+        combination as in <Latex>{"g^{L(s)}"}</Latex>.
       </p>
 
       <blockquote>
         <p>
           <strong>Intuition:</strong> Veronica&apos;s secret{" "}
-          <Latex>{"\\alpha"}</Latex> acts like a watermark. Any pair Philip
-          produces either carries the watermark correctly (he was honest) or
-          doesn&apos;t (he cheated).
+          <Latex>{"\\alpha"}</Latex> acts like a hidden watermark chosen by the
+          verifier. If the prover combines the public encodings honestly, the
+          watermark is preserved in the second term. If he tries to cheat, he
+          does not know <Latex>{"\\alpha"}</Latex>, so he cannot reproduce that
+          same hidden relation.
         </p>
       </blockquote>
 
@@ -805,13 +1014,40 @@ H(x) degree = 0
 
       <BlockMath>{"e(g^a, g^b) = j^{ab}"}</BlockMath>
 
-      <p>The final divisibility check becomes:</p>
+      <p>
+        Recall the plain QAP identity we want to verify at the secret point{" "}
+        <Latex>s</Latex>:
+      </p>
+
+      <BlockMath>{"L(s) \\cdot R(s) = O(s) + G(s) \\cdot H(s)"}</BlockMath>
+
+      <p>
+        If these values were public, Veronica could check that equation
+        directly. But they are hidden inside group elements such as{" "}
+        <Latex>{"g^{L(s)}"}</Latex> and <Latex>{"g^{R(s)}"}</Latex>. Pairings
+        let her recover the <strong>product in the exponent</strong>, while
+        ordinary group multiplication lets her add exponents on the right-hand
+        side.
+      </p>
+
+      <p>
+        So the verifier checks the <strong>encrypted version</strong> of the
+        same identity:
+      </p>
 
       <BlockMath>
         {
           "e(g^{L(s)}, g^{R(s)}) = e(g, g^{O(s)}) \\cdot e(g^{G(s)}, g^{H(s)})"
         }
       </BlockMath>
+
+      <p>
+        The left-hand side encodes <Latex>{"L(s)R(s)"}</Latex>. The right-hand
+        side encodes <Latex>{"O(s)"}</Latex> and{" "}
+        <Latex>{"G(s)H(s)"}</Latex>, whose exponents add together. So this
+        pairing equation is exactly the hidden form of{" "}
+        <Latex>{"L(s)R(s) = O(s) + G(s)H(s)"}</Latex>.
+      </p>
 
       <p>
         Veronica checks this using only encrypted values — she never sees{" "}

@@ -100,7 +100,7 @@ export function CodeCell({
           <Terminal className="h-3.5 w-3.5 shrink-0" />
           <span>{label ?? "Rust"}</span>
           <span className="text-[10px] text-[var(--color-text-muted)]/70">
-            {expanded ? "hide code" : `show code (${lineCount} lines)`}
+            {expanded ? "hide code and output" : `show code (${lineCount} lines)`}
           </span>
           {readOnly && (
             <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--color-border)] text-[var(--color-text-muted)]">
@@ -164,7 +164,7 @@ export function CodeCell({
       )}
 
       {/* Output */}
-      {hasRun && output && (
+      {expanded && hasRun && output && (
         <div className="border-t border-[var(--color-border)] bg-[#0a0a0c] px-4 py-3">
           <pre className="text-xs text-[var(--color-text-muted)] font-mono whitespace-pre-wrap">
             {output}
