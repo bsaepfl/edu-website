@@ -20,7 +20,7 @@
   --color-success: #34d399;
   --color-warning: #fbbf24;
 
-  /* Brand glow — echoes the BSA logo halo (blue → green). Used sparingly. */
+  /* Brand glow: echoes the BSA logo halo (blue to green). Used sparingly. */
   --gradient-primary: linear-gradient(90deg, #4d9cff 0%, #00e0a0 100%);
   --gradient-hero: linear-gradient(160deg, rgba(77, 156, 255, 0.08) 0%, transparent 55%);
 
@@ -53,7 +53,7 @@ h3 {
   font-family: var(--font-display), Georgia, serif;
 }
 
-/* ── Custom cursor — minimal white ring + dot (hotspot at center 12,12) ──── */
+/* Custom cursor: minimal white ring + dot (hotspot at center 12,12) */
 * {
   cursor: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='8' fill='none' stroke='white' stroke-opacity='0.85' stroke-width='1.25'/%3E%3Ccircle cx='12' cy='12' r='1.5' fill='white'/%3E%3C/svg%3E") 12 12, auto;
 }
@@ -66,7 +66,7 @@ input, textarea {
   cursor: text;
 }
 
-/* ── Click pop ripple — sleek expanding ring ─────────────────────────────── */
+/* Click pop ripple: sleek expanding ring */
 .click-pop {
   position: fixed;
   width: 18px;
