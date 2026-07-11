@@ -1,41 +1,92 @@
+"use client";
+
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import { BSA_LOGO_PATH } from "./bsa-logo-path";
+
+const navLinks = [
+  { href: "/", label: "Modules", external: false },
+  { href: "https://www.bsaepfl.ch", label: "BSA Website", external: true },
+];
 
 export function Navbar() {
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  useEffect(() => {
+    const handleScroll = () => setIsScrolled(window.scrollY > 10);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-primary)]/95 backdrop-blur-sm">
-      <div className="mx-auto max-w-6xl flex items-center justify-between px-6 h-16">
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <Image
-            src="/favicon.ico"
-            alt="BSA Education logo"
-            width={24}
-            height={24}
-            className="h-6 w-6 rounded-sm"
-          />
-          <span className="font-bold text-lg tracking-tight">
-            <span className="text-[var(--color-text)]">BSA</span>
-            <span className="text-[var(--color-text-muted)]"> Education</span>
+    <header className="fixed top-0 left-0 right-0 z-40 flex justify-center px-4 pt-4">
+      <nav
+        className={`
+          relative w-full max-w-3xl rounded-full
+          flex items-center justify-between
+          transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)]
+          ${
+            isScrolled
+              ? "px-2.5 py-2 md:pl-3 md:pr-2 bg-[#152237]/85 backdrop-blur-md border border-zinc-700/60 shadow-[0_8px_32px_-8px_rgba(0,0,0,0.5)]"
+              : "px-3 py-2.5 md:pl-4 md:pr-2.5 bg-[#152237]/70 backdrop-blur-sm border border-zinc-800/80"
+          }
+        `}
+      >
+        {/* Logo + wordmark */}
+        <Link
+          href="/"
+          aria-label="BSA Education - home"
+          className="group/logo relative flex items-center gap-2.5 pl-1.5 pr-2 py-1 rounded-full text-zinc-50 text-base font-medium tracking-wide focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300/60"
+        >
+          <span className="relative inline-flex items-center justify-center">
+            <span
+              aria-hidden="true"
+              className="absolute inset-0 rounded-full blur-lg opacity-0 group-hover/logo:opacity-60 transition-opacity duration-300"
+              style={{
+                background:
+                  "radial-gradient(circle, rgba(0,255,170,0.5) 0%, rgba(77,156,255,0.3) 50%, transparent 70%)",
+              }}
+            />
+            <svg
+              viewBox="20 20 160 175"
+              className="relative w-8 h-8 md:w-9 md:h-9 shrink-0 transition-transform duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover/logo:rotate-[8deg]"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path d={BSA_LOGO_PATH} fill="#fafafa" fillRule="evenodd" />
+            </svg>
+          </span>
+          <span className="hidden sm:inline text-sm">
+            BSA<span className="text-zinc-400"> Education</span>
           </span>
         </Link>
 
-        <div className="flex items-center gap-6">
-          <Link
-            href="/"
-            className="text-sm text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
-          >
-            Modules
-          </Link>
-          <a
-            href="https://bsaepfl.ch"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-sm text-[var(--color-text-muted)] hover:text-[var(--color-text)] transition-colors"
-          >
-            BSA Website
-          </a>
+        {/* Links */}
+        <div className="flex items-center gap-0.5">
+          {navLinks.map((link) =>
+            link.external ? (
+              <a
+                key={link.href}
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="relative px-3 py-1.5 rounded-full text-[13px] tracking-wide text-zinc-400 hover:text-zinc-50 hover:bg-white/5 transition-colors duration-200"
+              >
+                {link.label}
+              </a>
+            ) : (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="relative px-3 py-1.5 rounded-full text-[13px] tracking-wide text-zinc-400 hover:text-zinc-50 hover:bg-white/5 transition-colors duration-200"
+              >
+                {link.label}
+              </Link>
+            )
+          )}
         </div>
-      </div>
-    </nav>
+      </nav>
+    </header>
   );
 }

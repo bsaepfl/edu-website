@@ -16,21 +16,9 @@ import {
 } from "lucide-react";
 
 const difficultyConfig = {
-  Beginner: {
-    icon: SignalLow,
-    color: "text-emerald-400",
-    label: "Beginner",
-  },
-  Intermediate: {
-    icon: SignalMedium,
-    color: "text-amber-400",
-    label: "Intermediate",
-  },
-  Advanced: {
-    icon: Signal,
-    color: "text-red-400",
-    label: "Advanced",
-  },
+  Beginner: { icon: SignalLow, color: "text-zinc-400", label: "Beginner" },
+  Intermediate: { icon: SignalMedium, color: "text-zinc-400", label: "Intermediate" },
+  Advanced: { icon: Signal, color: "text-zinc-400", label: "Advanced" },
 };
 
 export function generateStaticParams() {
@@ -72,19 +60,17 @@ export default async function ModulePage({
             {mod.tags.map((tag) => (
               <span
                 key={tag}
-                className="text-xs px-2.5 py-0.5 rounded-full bg-[var(--color-accent)]/10 text-[var(--color-accent)]"
+                className="text-[11px] px-2.5 py-0.5 rounded-full border border-zinc-800 text-zinc-400"
               >
                 {tag}
               </span>
             ))}
           </div>
 
-          <h1 className="text-4xl sm:text-5xl font-bold tracking-tight mb-2">
+          <h1 className="font-display text-4xl sm:text-5xl md:text-6xl tracking-tight mb-2">
             {mod.title}
           </h1>
-          <p className="text-lg text-[var(--color-accent)] mb-4">
-            {mod.subtitle}
-          </p>
+          <p className="text-lg text-zinc-400 mb-4">{mod.subtitle}</p>
           <p className="text-[var(--color-text-muted)] leading-relaxed max-w-2xl">
             {mod.description}
           </p>
@@ -122,7 +108,7 @@ export default async function ModulePage({
                   key={pre}
                   className="flex items-center gap-2 text-sm text-[var(--color-text-muted)]"
                 >
-                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                  <CheckCircle2 className="h-4 w-4 text-zinc-400 shrink-0" />
                   {pre}
                 </li>
               ))}
@@ -139,7 +125,7 @@ export default async function ModulePage({
               <Terminal className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-base font-semibold text-[var(--color-text)] mb-1">
+              <h2 className="font-display text-2xl md:text-3xl tracking-tight text-[var(--color-text)] mb-1.5">
                 Hands-on: Rust toolchain &amp; exercise repo
               </h2>
               <p className="text-sm text-[var(--color-text-muted)] leading-relaxed mb-2">
@@ -156,7 +142,9 @@ export default async function ModulePage({
 
         {/* Lesson list */}
         <div>
-          <h2 className="text-xl font-bold mb-4">Course Content</h2>
+          <h2 className="font-display text-3xl md:text-4xl tracking-tight mb-6">
+            Course content
+          </h2>
 
           <div className="space-y-3">
             {mod.lessons.map((lesson, idx) => {
@@ -164,17 +152,17 @@ export default async function ModulePage({
               const inner = (
                 <div className="flex items-start gap-4">
                   <div
-                    className={`flex items-center justify-center h-8 w-8 rounded-full text-sm font-bold shrink-0 mt-0.5 ${
+                    className={`flex items-center justify-center h-11 w-11 rounded-full text-lg font-bold shrink-0 mt-1 ${
                       isAvailable
                         ? "bg-[var(--color-accent)]/10 text-[var(--color-accent)]"
                         : "bg-[var(--color-border)] text-[var(--color-text-muted)]"
                     }`}
                   >
-                    {isAvailable ? idx + 1 : <Lock className="h-3.5 w-3.5" />}
+                    {isAvailable ? idx + 1 : <Lock className="h-4 w-4" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-4">
-                      <h3 className="font-semibold flex items-center gap-2">
+                      <h3 className="font-display text-2xl md:text-3xl tracking-tight flex items-center gap-2">
                         {lesson.title}
                         {!isAvailable && (
                           <span className="text-[10px] font-medium uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--color-border)] text-[var(--color-text-muted)]">

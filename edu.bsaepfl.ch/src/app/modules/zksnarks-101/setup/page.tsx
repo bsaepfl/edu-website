@@ -19,10 +19,10 @@ export default function ZksnarksSetupPage() {
         </div>
 
         <div className="mb-10">
-          <p className="text-sm text-[var(--color-accent)] mb-2">
+          <p className="text-xs uppercase tracking-[0.15em] text-zinc-500 mb-3">
             Before Module 1
           </p>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-3">
+          <h1 className="font-display text-3xl sm:text-4xl md:text-5xl tracking-tight mb-3">
             Local setup for hands-on exercises
           </h1>
           <div className="flex items-center gap-1.5 text-sm text-[var(--color-text-muted)]">
