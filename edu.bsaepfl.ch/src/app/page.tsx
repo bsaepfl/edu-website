@@ -1,5 +1,6 @@
 import { modules } from "@/data/modules";
 import { ModuleCard } from "@/components/module-card";
+import { HeroMark } from "@/components/hero-mark";
 
 export default function Home() {
   const availableCount = modules.filter(
@@ -17,20 +18,27 @@ export default function Home() {
       {/* Hero */}
       <section className="relative px-6 pt-16 pb-20 md:pt-24 md:pb-28">
         <div className="mx-auto max-w-6xl">
-          <div className="max-w-3xl">
-            <p className="text-[11px] uppercase tracking-[0.2em] text-zinc-500 mb-6">
-              Blockchain Student Association at EPFL
-            </p>
-            <h1 className="font-display text-5xl sm:text-6xl md:text-7xl leading-[1.02] tracking-tight mb-6">
-              Learn blockchain
-              <br />
-              from first principles.
-            </h1>
-            <p className="text-lg text-zinc-400 leading-relaxed max-w-xl">
-              Interactive, hands-on courses built by students, for students.
-              From cryptographic foundations to advanced protocol design, with
-              runnable code and live demos throughout.
-            </p>
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            <div className="max-w-2xl">
+              <p className="text-[11px] uppercase tracking-[0.2em] text-zinc-500 mb-6">
+                Blockchain Student Association at EPFL
+              </p>
+              <h1 className="font-display text-5xl sm:text-6xl md:text-7xl leading-[1.02] tracking-tight mb-6">
+                Learn blockchain
+                <br />
+                from first principles.
+              </h1>
+              <p className="text-lg text-zinc-400 leading-relaxed max-w-xl">
+                Interactive, hands-on courses built by students, for students.
+                From cryptographic foundations to advanced protocol design, with
+                runnable code and live demos throughout.
+              </p>
+            </div>
+
+            {/* Smooth white mark: same cursor parallax as the BSA logo on the main site */}
+            <div className="hidden lg:flex justify-center" aria-hidden="true">
+              <HeroMark className="h-64 w-64 xl:h-80 xl:w-80" />
+            </div>
           </div>
 
           {/* Stats */}
