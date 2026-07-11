@@ -1,43 +1,110 @@
 @import "tailwindcss";
 
 /* ── BSA Brand Design Tokens ─────────────────────────────────────────────── */
+/* Matched to the main site (bsaepfl.ch): deep navy, near-white text, greyscale
+   accents, and the logo's blue→green glow reserved for a few brand moments. */
 :root {
-  /* Core palette — dark-first, matching bsaepfl.ch */
-  --color-primary: #0a0a0a;
-  --color-secondary: #1a1a1a;
-  --color-accent: #6366f1;
-  --color-accent-hover: #7c3aed;
-  --color-text: #ffffff;
-  --color-text-muted: #a1a1aa;
-  --color-border: #27272a;
-  --color-card: #18181b;
-  --color-card-hover: #27272a;
-  --color-surface: #111113;
+  /* Core palette */
+  --color-primary: #152237;
+  --color-secondary: #1b2c46;
+  --color-accent: #e4e4e7;
+  --color-accent-hover: #ffffff;
+  --color-text: #fafafa;
+  --color-text-muted: #97a3b6;
+  --color-border: #26344c;
+  --color-card: #101d31;
+  --color-card-hover: #16273f;
+  --color-surface: #0f1a2b;
 
   /* Semantic */
-  --color-success: #22c55e;
-  --color-warning: #f59e0b;
+  --color-success: #34d399;
+  --color-warning: #fbbf24;
 
-  /* Gradient */
-  --gradient-primary: linear-gradient(135deg, #6366f1 0%, #7c3aed 100%);
-  --gradient-hero: linear-gradient(160deg, #0a0a0a 0%, #18181b 50%, #1e1b4b 100%);
+  /* Brand glow — echoes the BSA logo halo (blue → green). Used sparingly. */
+  --gradient-primary: linear-gradient(90deg, #4d9cff 0%, #00e0a0 100%);
+  --gradient-hero: linear-gradient(160deg, rgba(77, 156, 255, 0.08) 0%, transparent 55%);
 
   --radius: 0.75rem;
+
+  --font-serif: "Google Sans Text", "Switzer", system-ui, sans-serif;
 }
 
 @theme inline {
   --color-background: var(--color-primary);
   --color-foreground: var(--color-text);
-  --font-sans: var(--font-roboto);
+  --font-sans: "Google Sans Text", var(--font-switzer), system-ui, sans-serif;
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
 }
 
 body {
-  background: var(--color-primary);
   color: var(--color-text);
-  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  background-color: var(--color-primary);
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+  background-size: 50px 50px;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display), Georgia, serif;
+}
+
+/* ── Custom cursor — minimal white ring + dot (hotspot at center 12,12) ──── */
+* {
+  cursor: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='8' fill='none' stroke='white' stroke-opacity='0.85' stroke-width='1.25'/%3E%3Ccircle cx='12' cy='12' r='1.5' fill='white'/%3E%3C/svg%3E") 12 12, auto;
+}
+
+a, button, [role="button"], label, summary, select {
+  cursor: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='11' fill='white' fill-opacity='0.12' stroke='white' stroke-width='1.5'/%3E%3Ccircle cx='14' cy='14' r='3' fill='white'/%3E%3C/svg%3E") 14 14, pointer;
+}
+
+input, textarea {
+  cursor: text;
+}
+
+/* ── Click pop ripple — sleek expanding ring ─────────────────────────────── */
+.click-pop {
+  position: fixed;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  margin-top: -9px;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: transparent;
+  pointer-events: none;
+  z-index: 9999;
+  animation: click-pop 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+@keyframes click-pop {
+  0% { transform: scale(0.35); opacity: 0.9; border-width: 1.5px; }
+  100% { transform: scale(2.6); opacity: 0; border-width: 0.5px; }
+}
+
+/* ── Subtle noise overlay ────────────────────────────────────────────────── */
+.noise::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  opacity: 0.015;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 /* ── Utility classes ─────────────────────────────────────────────────────── */
+.font-display {
+  font-family: var(--font-display), Georgia, serif;
+}
+.font-mono {
+  font-family: var(--font-mono), ui-monospace, monospace;
+}
+
 .gradient-text {
   background: var(--gradient-primary);
   -webkit-background-clip: text;
@@ -51,7 +118,7 @@ body {
 .card-hover:hover {
   background: var(--color-card-hover);
   transform: translateY(-2px);
-  box-shadow: 0 8px 30px rgba(99, 102, 241, 0.08);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.35);
 }
 
 .progress-bar {
@@ -68,16 +135,18 @@ body {
 
 /* ── Prose-like styling for lesson content ────────────────────────────── */
 .prose-custom h2 {
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: 1.9rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
   margin-top: 2.5rem;
   margin-bottom: 0.75rem;
   padding-bottom: 0.5rem;
   border-bottom: 1px solid var(--color-border);
 }
 .prose-custom h3 {
-  font-size: 1.2rem;
-  font-weight: 600;
+  font-size: 1.5rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
   margin-top: 2rem;
   margin-bottom: 0.5rem;
 }
@@ -124,12 +193,13 @@ body {
   margin-bottom: 0;
 }
 .prose-custom code {
-  font-family: monospace;
+  font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 0.85em;
-  background: var(--color-card);
-  padding: 0.15em 0.4em;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  padding: 0.12em 0.4em;
   border-radius: 4px;
-  color: var(--color-accent);
+  color: #cfe3ff;
 }
 .prose-custom table {
   width: 100%;
