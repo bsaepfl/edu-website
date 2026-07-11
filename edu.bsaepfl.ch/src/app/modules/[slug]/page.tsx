@@ -125,7 +125,7 @@ export default async function ModulePage({
               <Terminal className="h-5 w-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-base font-semibold text-[var(--color-text)] mb-1">
+              <h2 className="font-display text-2xl md:text-3xl tracking-tight text-[var(--color-text)] mb-1.5">
                 Hands-on: Rust toolchain &amp; exercise repo
               </h2>
               <p className="text-sm text-[var(--color-text-muted)] leading-relaxed mb-2">
@@ -142,7 +142,7 @@ export default async function ModulePage({
 
         {/* Lesson list */}
         <div>
-          <h2 className="font-display text-2xl md:text-3xl tracking-tight mb-4">
+          <h2 className="font-display text-3xl md:text-4xl tracking-tight mb-6">
             Course content
           </h2>
 
@@ -152,17 +152,17 @@ export default async function ModulePage({
               const inner = (
                 <div className="flex items-start gap-4">
                   <div
-                    className={`flex items-center justify-center h-8 w-8 rounded-full text-sm font-bold shrink-0 mt-0.5 ${
+                    className={`flex items-center justify-center h-11 w-11 rounded-full text-lg font-bold shrink-0 mt-1 ${
                       isAvailable
                         ? "bg-[var(--color-accent)]/10 text-[var(--color-accent)]"
                         : "bg-[var(--color-border)] text-[var(--color-text-muted)]"
                     }`}
                   >
-                    {isAvailable ? idx + 1 : <Lock className="h-3.5 w-3.5" />}
+                    {isAvailable ? idx + 1 : <Lock className="h-4 w-4" />}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-4">
-                      <h3 className="font-semibold flex items-center gap-2">
+                      <h3 className="font-display text-2xl md:text-3xl tracking-tight flex items-center gap-2">
                         {lesson.title}
                         {!isAvailable && (
                           <span className="text-[10px] font-medium uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--color-border)] text-[var(--color-text-muted)]">

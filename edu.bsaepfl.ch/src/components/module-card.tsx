@@ -49,10 +49,10 @@ export function ModuleCard({ module }: { module: CourseModule }) {
       </div>
 
       {/* Title */}
-      <h3 className="font-display text-2xl tracking-tight mb-1">
+      <h3 className="font-display text-3xl md:text-4xl tracking-tight mb-1.5">
         {module.title}
       </h3>
-      <p className="text-sm text-zinc-400 mb-3">{module.subtitle}</p>
+      <p className="text-base text-zinc-400 mb-3">{module.subtitle}</p>
 
       {/* Description */}
       <p className="text-sm text-zinc-500 leading-relaxed mb-5 flex-1">
