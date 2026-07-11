@@ -71,9 +71,21 @@ export function Navbar() {
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="relative px-3 py-1.5 rounded-full text-[13px] tracking-wide text-zinc-400 hover:text-zinc-50 hover:bg-white/5 transition-colors duration-200"
+                className="
+                  ml-2 inline-flex items-center gap-1.5
+                  text-zinc-950 bg-zinc-50 text-[13px] font-medium tracking-wide
+                  rounded-full px-4 py-1.5
+                  shadow-[0_1px_0_0_rgba(255,255,255,0.6)_inset,0_-1px_0_0_rgba(0,0,0,0.08)_inset]
+                  hover:bg-white hover:shadow-[0_4px_16px_-4px_rgba(255,255,255,0.3)]
+                  active:scale-[0.97]
+                  transition-all duration-200
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-300/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#152237]
+                "
               >
                 {link.label}
+                <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+                  <path d="M2 8L8 2M8 2H3.5M8 2V6.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </a>
             ) : (
               <Link
