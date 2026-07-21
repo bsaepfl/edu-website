@@ -7,6 +7,7 @@ export interface ModuleLesson {
 
 export interface CourseModule {
   slug: string;
+  externalUrl?: string;
   title: string;
   subtitle: string;
   description: string;
@@ -21,6 +22,23 @@ export interface CourseModule {
 }
 
 export const modules: CourseModule[] = [
+  {
+    slug: "bsa-resource-hub",
+    externalUrl:
+      "https://oval-runner-6a9.notion.site/Home-344d6b0153aa807e9646daee1e6a7b4a",
+    title: "BSA Education Resource Hub",
+    subtitle: "A guided path through Web3 and blockchain",
+    description:
+      "Start with the essentials, then move through curated learning paths, builder tools, and foundational references from the BSA Education team.",
+    difficulty: "Beginner",
+    totalDuration: "Self-paced",
+    lessonsCount: 4,
+    tags: ["Blockchain", "Web3", "Learning paths", "Resources"],
+    status: "available",
+    prerequisites: [],
+    authors: ["BSA Education Team"],
+    lessons: [],
+  },
   {
     slug: "zksnarks-101",
     title: "zkSNARKs 101",
