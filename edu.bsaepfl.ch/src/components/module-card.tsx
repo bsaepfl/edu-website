@@ -3,6 +3,7 @@ import {
   Clock,
   BookOpen,
   ArrowRight,
+  ArrowUpRight,
   Lock,
   Signal,
   SignalLow,
@@ -20,6 +21,7 @@ export function ModuleCard({ module }: { module: CourseModule }) {
   const diff = difficultyConfig[module.difficulty];
   const DiffIcon = diff.icon;
   const isAvailable = module.status === "available";
+  const isExternal = Boolean(module.externalUrl);
 
   const content = (
     <div
@@ -77,13 +79,36 @@ export function ModuleCard({ module }: { module: CourseModule }) {
 
       {/* CTA */}
       {isAvailable && (
-        <div className="flex items-center gap-1.5 text-sm font-medium text-zinc-200 group-hover:text-white transition-colors">
-          Start learning
-          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+        <div
+          className={
+            isExternal
+              ? "inline-flex self-start items-center gap-1.5 rounded-full bg-zinc-50 px-3.5 py-2 text-sm font-medium text-zinc-950 transition-all duration-200 group-hover:bg-white group-hover:shadow-[0_4px_16px_-4px_rgba(255,255,255,0.3)]"
+              : "flex items-center gap-1.5 text-sm font-medium text-zinc-200 transition-colors group-hover:text-white"
+          }
+        >
+          {isExternal ? "Open resource" : "Start learning"}
+          {isExternal ? (
+            <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+          ) : (
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          )}
         </div>
       )}
     </div>
   );
+
+  if (module.externalUrl) {
+    return (
+      <a
+        href={module.externalUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label={`Open ${module.title}`}
+      >
+        {content}
+      </a>
+    );
+  }
 
   if (isAvailable) {
     return <Link href={`/modules/${module.slug}`}>{content}</Link>;
