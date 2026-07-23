@@ -24,8 +24,7 @@ export interface CourseModule {
 export const modules: CourseModule[] = [
   {
     slug: "bsa-resource-hub",
-    externalUrl:
-      "https://oval-runner-6a9.notion.site/Home-344d6b0153aa807e9646daee1e6a7b4a",
+    externalUrl: "https://bsaeducation.notion.site/",
     title: "BSA Education Resource Hub",
     subtitle: "A guided path through Web3 and blockchain",
     description:

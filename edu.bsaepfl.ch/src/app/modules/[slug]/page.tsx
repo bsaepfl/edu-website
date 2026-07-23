@@ -23,7 +23,7 @@ const difficultyConfig = {
 
 export function generateStaticParams() {
   return modules
-    .filter((m) => m.status === "available")
+    .filter((m) => m.status === "available" && !m.externalUrl)
     .map((m) => ({ slug: m.slug }));
 }
 
@@ -35,7 +35,7 @@ export default async function ModulePage({
   const { slug } = await params;
   const mod = modules.find((m) => m.slug === slug);
 
-  if (!mod || mod.status !== "available") {
+  if (!mod || mod.status !== "available" || mod.externalUrl) {
     notFound();
   }
 
