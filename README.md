@@ -1,4 +1,4 @@
-# BSA Education 
+# BSA Education  
 
 Monorepo for [edu.bsaepfl.ch](https://edu.bsaepfl.ch), the education platform of the
 Blockchain Student Association at EPFL.
